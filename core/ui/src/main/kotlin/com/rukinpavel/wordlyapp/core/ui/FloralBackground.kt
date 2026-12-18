@@ -1,19 +1,16 @@
 package com.rukinpavel.wordlyapp.core.ui
 
-import androidx.compose.animation.animateColor
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -22,9 +19,20 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.flow.collectLatest
+
+private const val NANOS_PER_MILLI = 1_000_000L
+private const val COLOR_HALF_PERIOD_MS = 18_000L
+private const val ROTATION_PERIOD_MS = 60_000L
+private const val SWAY_PERIOD_MS = 10_000L
+private val SWAY_AMPLITUDE = 6.dp
 
 @Composable
 fun FloralBackground(
@@ -32,62 +40,22 @@ fun FloralBackground(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "FloralBackgroundTransition")
+    val frameTimeMillis = remember { mutableLongStateOf(System.nanoTime() / NANOS_PER_MILLI) }
 
-    val colorStart by infiniteTransition.animateColor(
-        initialValue = if (darkTheme) BgGradientStartDark else BgGradientStart,
-        targetValue = if (darkTheme) BgGradientMidDark else BgGradientMid,
-        animationSpec =
-        infiniteRepeatable(
-            animation = tween(18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ColorStart",
-    )
+    LaunchedEffect(Unit) {
+        val motionScale = coroutineContext[MotionDurationScale]
+        snapshotFlow { motionScale?.scaleFactor ?: 1f }.collectLatest { scale ->
+            if (scale == 0f) return@collectLatest
+            while (true) {
+                withInfiniteAnimationFrameMillis { frameTimeMillis.longValue = (it / scale.toDouble()).toLong() }
+            }
+        }
+    }
 
-    val colorMid by infiniteTransition.animateColor(
-        initialValue = if (darkTheme) BgGradientMidDark else BgGradientMid,
-        targetValue = if (darkTheme) BgGradientEndDark else BgGradientEnd,
-        animationSpec =
-        infiniteRepeatable(
-            animation = tween(18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ColorMid",
-    )
-
-    val colorEnd by infiniteTransition.animateColor(
-        initialValue = if (darkTheme) BgGradientEndDark else BgGradientEnd,
-        targetValue = if (darkTheme) BgGradientStartDark else BgGradientStart,
-        animationSpec =
-        infiniteRepeatable(
-            animation = tween(18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ColorEnd",
-    )
-
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-        infiniteRepeatable(
-            animation = tween(60000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "FlowerRotation",
-    )
-
-    val sway by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2f * Math.PI.toFloat(),
-        animationSpec =
-        infiniteRepeatable(
-            animation = tween(10000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "FlowerSway",
-    )
+    val gradientStart = if (darkTheme) BgGradientStartDark else BgGradientStart
+    val gradientMid = if (darkTheme) BgGradientMidDark else BgGradientMid
+    val gradientEnd = if (darkTheme) BgGradientEndDark else BgGradientEnd
+    val swayAmplitudePx = with(LocalDensity.current) { SWAY_AMPLITUDE.toPx() }
 
     val random = remember { Random(42) }
     val flowers =
@@ -110,6 +78,14 @@ fun FloralBackground(
 
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val time = frameTimeMillis.longValue
+            val colorPhase = trianglePhase(time, COLOR_HALF_PERIOD_MS)
+            val rotation = loopPhase(time, ROTATION_PERIOD_MS) * 360f
+            val sway = loopPhase(time, SWAY_PERIOD_MS) * 2f * PI.toFloat()
+            val colorStart = lerp(gradientStart, gradientMid, colorPhase)
+            val colorMid = lerp(gradientMid, gradientEnd, colorPhase)
+            val colorEnd = lerp(gradientEnd, gradientStart, colorPhase)
+
             drawRect(
                 brush =
                 Brush.linearGradient(
@@ -121,7 +97,7 @@ fun FloralBackground(
 
             flowers.forEach { flower ->
                 val x = flower.xPercent * size.width
-                val y = flower.yPercent * size.height + sin(sway + flower.xPercent * 10f) * 20f
+                val y = flower.yPercent * size.height + sin(sway + flower.xPercent * 10f) * swayAmplitudePx
                 val flowerSize = flower.sizePercent * size.width
 
                 rotate(rotation * flower.rotationSpeed, pivot = Offset(x, y)) {
@@ -134,6 +110,19 @@ fun FloralBackground(
         content()
     }
 }
+
+internal fun trianglePhase(
+    timeMs: Long,
+    halfPeriodMs: Long,
+): Float {
+    val t = (timeMs % (2 * halfPeriodMs)).toFloat() / halfPeriodMs
+    return if (t <= 1f) t else 2f - t
+}
+
+internal fun loopPhase(
+    timeMs: Long,
+    periodMs: Long,
+): Float = (timeMs % periodMs).toFloat() / periodMs
 
 private fun DrawScope.drawFlower(
     size: Float,

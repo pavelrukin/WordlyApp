@@ -57,7 +57,7 @@ fun Keyboard(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    val rows = language.keyboardRows.map { it.toList() }
+    val rows = remember(language) { language.keyboardRows.map { it.toList() } }
 
     val handleKeyClick: (Char) -> Unit = {
         if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)

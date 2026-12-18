@@ -1,6 +1,5 @@
 package com.rukinpavel.wordlyapp.feature.game
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,7 +48,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
-import com.rukinpavel.wordlyapp.core.ui.FloralBackground
 import com.rukinpavel.wordlyapp.core.ui.Keyboard
 import com.rukinpavel.wordlyapp.core.ui.LetterTile
 import com.rukinpavel.wordlyapp.core.ui.LocalLocalizedContext
@@ -67,6 +65,7 @@ private val KEYBOARD_FIXED_HEIGHT = 40.dp
 private val KEYBOARD_ROW_SPACING = 8.dp
 private val MIN_KEY_HEIGHT = 40.dp
 private val MAX_KEY_HEIGHT = 56.dp
+private const val REVEAL_STAGGER_MS = 250
 
 @Composable
 fun GameScreen(
@@ -114,248 +113,253 @@ fun GameContent(
         }
     }
 
-    FloralBackground(darkTheme = isSystemInDarkTheme()) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
+    Scaffold(
+        containerColor = Color.Transparent,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        localizedString(CoreUiR.string.wordly_title),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                },
+                actions = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            localizedString(CoreUiR.string.wordly_title),
-                            style = MaterialTheme.typography.headlineLarge,
+                            text = if (uiState.isPremium) "∞" else uiState.hintCount.toString(),
                             color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (uiState.isPremium) 20.sp else 16.sp,
                         )
-                    },
-                    actions = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (uiState.isPremium) "∞" else uiState.hintCount.toString(),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (uiState.isPremium) 20.sp else 16.sp,
-                            )
-                            IconButton(onClick = { onEvent(GameUiEvent.OnHintClick) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Lightbulb,
-                                    contentDescription = localizedString(CoreUiR.string.tutorial_hint_title),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                        IconButton(onClick = onSettingsClick) {
+                        IconButton(onClick = { onEvent(GameUiEvent.OnHintClick) }) {
                             Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = localizedString(CoreUiR.string.settings),
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = localizedString(CoreUiR.string.tutorial_hint_title),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
-                    },
-                    colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Unspecified,
-                        navigationIconContentColor = Color.Unspecified,
-                        titleContentColor = Color.Unspecified,
-                        actionIconContentColor = Color.Unspecified,
-                    ),
-                )
-            },
-        ) { padding ->
-            BoxWithConstraints(
+                    }
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = localizedString(CoreUiR.string.settings),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
+                colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Unspecified,
+                    navigationIconContentColor = Color.Unspecified,
+                    titleContentColor = Color.Unspecified,
+                    actionIconContentColor = Color.Unspecified,
+                ),
+            )
+        },
+    ) { padding ->
+        BoxWithConstraints(
+            modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            val keyboardRowCount = uiState.language.keyboardRows.size
+            val keyboardBudget = maxHeight * KEYBOARD_HEIGHT_FRACTION - KEYBOARD_FIXED_HEIGHT
+            val rowSpacing = KEYBOARD_ROW_SPACING * (keyboardRowCount - 1)
+            val keyHeight = ((keyboardBudget - rowSpacing) / keyboardRowCount)
+                .coerceIn(MIN_KEY_HEIGHT, MAX_KEY_HEIGHT)
+
+            Column(
                 modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                    .fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                val keyboardRowCount = uiState.language.keyboardRows.size
-                val keyboardBudget = maxHeight * KEYBOARD_HEIGHT_FRACTION - KEYBOARD_FIXED_HEIGHT
-                val rowSpacing = KEYBOARD_ROW_SPACING * (keyboardRowCount - 1)
-                val keyHeight = ((keyboardBudget - rowSpacing) / keyboardRowCount)
-                    .coerceIn(MIN_KEY_HEIGHT, MAX_KEY_HEIGHT)
-
-                Column(
+                Box(
                     modifier =
                     Modifier
-                        .fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            if (!uiState.wordHint.isNullOrBlank()) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier.widthIn(max = 350.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center,
-                                    ) {
-                                        Text(
-                                            text = uiState.wordHint,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                    }
-                                }
-                            }
-
-                            WordGrid(board = uiState.board)
-                        }
-                    }
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Box(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
-                            Keyboard(
-                                language = uiState.language,
-                                letterStates = uiState.keyboardLetterStates,
-                                onKeyClick = { onEvent(GameUiEvent.OnKeyClick(it)) },
-                                onDeleteClick = { onEvent(GameUiEvent.OnDeleteClick) },
-                                onEnterClick = { onEvent(GameUiEvent.OnEnterClick) },
-                                vibrationEnabled = uiState.vibrationEnabled,
-                                keyHeight = keyHeight,
-                            )
-                        }
-                    }
-                }
-
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                } else if (uiState.targetWord.isEmpty()) {
                     Column(
-                        modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text(localizedString(CoreUiR.string.failed_load_word))
-                        Button(
-                            onClick = { onEvent(GameUiEvent.OnPlayAgainClick) },
-                            shape = RoundedCornerShape(28.dp),
-                        ) {
-                            Text(localizedString(CoreUiR.string.retry))
-                        }
-                    }
-                }
-
-                if (uiState.showAdDialog) {
-                    WordlyDialog(
-                        onDismissRequest = { onEvent(GameUiEvent.OnDismissAdDialog) },
-                        title = localizedString(CoreUiR.string.out_of_hints),
-                        icon = Icons.Default.Info,
-                        text = {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                        if (!uiState.wordHint.isNullOrBlank()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.widthIn(max = 350.dp),
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
                                 ) {
                                     Text(
-                                        text = "Ad",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = localizedString(CoreUiR.string.watch_ad_description),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            WordlyDialogButton(
-                                onClick = { onEvent(GameUiEvent.OnWatchAdClick) },
-                                text = "▶ " + localizedString(CoreUiR.string.watch_video) + "  (Ad)",
-                            )
-                        },
-                        dismissButton = {
-                            WordlyDialogButton(
-                                onClick = { onEvent(GameUiEvent.OnDismissAdDialog) },
-                                text = localizedString(CoreUiR.string.cancel),
-                                isPrimary = false,
-                            )
-                        },
-                    )
-                }
-
-                if (uiState.gameStatus != GameStatus.PLAYING) {
-                    val isWon = uiState.gameStatus == GameStatus.WON
-                    WordlyDialog(
-                        onDismissRequest = { },
-                        title =
-                        if (isWon) {
-                            localizedString(CoreUiR.string.you_won)
-                        } else {
-                            localizedString(CoreUiR.string.game_over)
-                        },
-                        icon =
-                        if (isWon) {
-                            Icons.Default.AutoAwesome
-                        } else {
-                            Icons.Default.SentimentDissatisfied
-                        },
-                        text = {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = localizedString(CoreUiR.string.word_was, uiState.targetWord),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                if (!isWon) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = localizedString(CoreUiR.string.better_luck),
+                                        text = uiState.wordHint,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
                                     )
                                 }
                             }
-                        },
-                        confirmButton = {
-                            WordlyDialogButton(
-                                onClick = { onEvent(GameUiEvent.OnPlayAgainClick) },
-                                text = localizedString(CoreUiR.string.play_again),
-                            )
-                        },
-                    )
+                        }
+
+                        WordGrid(board = uiState.board, submittedRowCount = uiState.currentRow)
+                    }
                 }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
+                        Keyboard(
+                            language = uiState.language,
+                            letterStates = uiState.keyboardLetterStates,
+                            onKeyClick = { onEvent(GameUiEvent.OnKeyClick(it)) },
+                            onDeleteClick = { onEvent(GameUiEvent.OnDeleteClick) },
+                            onEnterClick = { onEvent(GameUiEvent.OnEnterClick) },
+                            vibrationEnabled = uiState.vibrationEnabled,
+                            keyHeight = keyHeight,
+                        )
+                    }
+                }
+            }
+
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            } else if (uiState.targetWord.isEmpty()) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(localizedString(CoreUiR.string.failed_load_word))
+                    Button(
+                        onClick = { onEvent(GameUiEvent.OnPlayAgainClick) },
+                        shape = RoundedCornerShape(28.dp),
+                    ) {
+                        Text(localizedString(CoreUiR.string.retry))
+                    }
+                }
+            }
+
+            if (uiState.showAdDialog) {
+                WordlyDialog(
+                    onDismissRequest = { onEvent(GameUiEvent.OnDismissAdDialog) },
+                    title = localizedString(CoreUiR.string.out_of_hints),
+                    icon = Icons.Default.Info,
+                    text = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                            ) {
+                                Text(
+                                    text = "Ad",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.outline,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = localizedString(CoreUiR.string.watch_ad_description),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        WordlyDialogButton(
+                            onClick = { onEvent(GameUiEvent.OnWatchAdClick) },
+                            text = "▶ " + localizedString(CoreUiR.string.watch_video) + "  (Ad)",
+                        )
+                    },
+                    dismissButton = {
+                        WordlyDialogButton(
+                            onClick = { onEvent(GameUiEvent.OnDismissAdDialog) },
+                            text = localizedString(CoreUiR.string.cancel),
+                            isPrimary = false,
+                        )
+                    },
+                )
+            }
+
+            if (uiState.gameStatus != GameStatus.PLAYING) {
+                val isWon = uiState.gameStatus == GameStatus.WON
+                WordlyDialog(
+                    onDismissRequest = { },
+                    title =
+                    if (isWon) {
+                        localizedString(CoreUiR.string.you_won)
+                    } else {
+                        localizedString(CoreUiR.string.game_over)
+                    },
+                    icon =
+                    if (isWon) {
+                        Icons.Default.AutoAwesome
+                    } else {
+                        Icons.Default.SentimentDissatisfied
+                    },
+                    text = {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = localizedString(CoreUiR.string.word_was, uiState.targetWord),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (!isWon) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = localizedString(CoreUiR.string.better_luck),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        WordlyDialogButton(
+                            onClick = { onEvent(GameUiEvent.OnPlayAgainClick) },
+                            text = localizedString(CoreUiR.string.play_again),
+                        )
+                    },
+                )
             }
         }
     }
 }
 
+internal fun revealDelayFor(
+    rowIndex: Int,
+    colIndex: Int,
+    submittedRowCount: Int,
+): Int? = if (rowIndex < submittedRowCount) colIndex * REVEAL_STAGGER_MS else null
+
 @Composable
 fun WordGrid(
     board: List<List<BoardLetter>>,
     modifier: Modifier = Modifier,
+    submittedRowCount: Int = 0,
 ) {
     val wordLength = board.firstOrNull()?.size ?: 5
     val maxAttempts = board.size
@@ -372,13 +376,14 @@ fun WordGrid(
             modifier = Modifier.align(Alignment.Center),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            board.forEach { row ->
+            board.forEachIndexed { rowIndex, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                    row.forEach { letter ->
+                    row.forEachIndexed { colIndex, letter ->
                         LetterTile(
                             char = letter.char,
                             state = letter.state,
                             size = tileSize,
+                            revealDelayMillis = revealDelayFor(rowIndex, colIndex, submittedRowCount),
                         )
                     }
                 }
