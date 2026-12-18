@@ -35,6 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -52,6 +55,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.SubscriptionOption
 import com.rukinpavel.wordlyapp.core.model.SubscriptionType
+import com.rukinpavel.wordlyapp.core.model.WordLength
 import com.rukinpavel.wordlyapp.core.ui.R as CoreUiR
 import com.rukinpavel.wordlyapp.core.ui.WordlyDialog
 import com.rukinpavel.wordlyapp.core.ui.WordlyDialogButton
@@ -160,6 +166,13 @@ fun SettingsContent(
                     onLanguageChange = { onIntent(SettingsIntent.OnLanguageChange(it)) },
                 )
             }
+
+            HorizontalDivider()
+
+            WordLengthSetting(
+                selectedLength = state.wordLength,
+                onLengthChange = { onIntent(SettingsIntent.OnWordLengthChange(it)) },
+            )
 
             HorizontalDivider()
 
@@ -274,6 +287,48 @@ private fun LanguageSetting(
                         }
                     },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WordLengthSetting(
+    selectedLength: Int,
+    onLengthChange: (Int) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+    ) {
+        Text(
+            text = localizedString(CoreUiR.string.word_length),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = localizedString(CoreUiR.string.word_length_description),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+        ) {
+            WordLength.SUPPORTED.forEachIndexed { index, length ->
+                val valueLabel = localizedString(CoreUiR.string.word_length_value, length)
+                SegmentedButton(
+                    selected = length == selectedLength,
+                    onClick = {
+                        if (length != selectedLength) onLengthChange(length)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index, WordLength.SUPPORTED.size),
+                    modifier = Modifier.semantics { contentDescription = valueLabel },
+                ) {
+                    Text(length.toString())
+                }
             }
         }
     }

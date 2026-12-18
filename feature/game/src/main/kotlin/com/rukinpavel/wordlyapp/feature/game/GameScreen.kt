@@ -48,6 +48,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.WordLength
 import com.rukinpavel.wordlyapp.core.ui.Keyboard
 import com.rukinpavel.wordlyapp.core.ui.LetterTile
 import com.rukinpavel.wordlyapp.core.ui.LocalLocalizedContext
@@ -412,15 +413,22 @@ fun GameScreenPolishPreview() {
     GameScreenPreviewContent(Language.PL)
 }
 
+@Preview(name = "PL 7 letters 320x640", widthDp = 320, heightDp = 640, showBackground = true)
 @Composable
-private fun GameScreenPreviewContent(language: Language) {
+fun GameScreenPolishSevenLettersPreview() {
+    GameScreenPreviewContent(Language.PL, wordLength = 7)
+}
+
+@Composable
+private fun GameScreenPreviewContent(language: Language, wordLength: Int = WordLength.DEFAULT) {
     WordlyTheme {
         GameContent(
             uiState =
             GameUiState(
                 language = language,
+                wordLength = wordLength,
                 board =
-                List(6) { rowIndex ->
+                List(WordLength.MAX_ATTEMPTS) { rowIndex ->
                     if (rowIndex == 0) {
                         listOf(
                             BoardLetter('W', LetterState.CORRECT),
@@ -428,9 +436,9 @@ private fun GameScreenPreviewContent(language: Language) {
                             BoardLetter('R', LetterState.WRONG_POSITION),
                             BoardLetter('D', LetterState.NOT_IN_WORD),
                             BoardLetter('S', LetterState.INITIAL),
-                        )
+                        ) + List(wordLength - 5) { BoardLetter() }
                     } else {
-                        List(5) { BoardLetter() }
+                        List(wordLength) { BoardLetter() }
                     }
                 },
                 keyboardLetterStates =

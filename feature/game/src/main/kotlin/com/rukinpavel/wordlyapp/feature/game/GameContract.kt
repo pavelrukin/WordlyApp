@@ -2,8 +2,12 @@ package com.rukinpavel.wordlyapp.feature.game
 
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.WordLength
 
 data class BoardLetter(val char: Char = ' ', val state: LetterState = LetterState.INITIAL)
+
+internal fun emptyBoard(wordLength: Int): List<List<BoardLetter>> =
+    List(WordLength.MAX_ATTEMPTS) { List(wordLength) { BoardLetter() } }
 
 enum class GameStatus {
     PLAYING,
@@ -12,7 +16,8 @@ enum class GameStatus {
 }
 
 data class GameUiState(
-    val board: List<List<BoardLetter>> = List(6) { List(5) { BoardLetter() } },
+    val board: List<List<BoardLetter>> = emptyBoard(WordLength.DEFAULT),
+    val wordLength: Int = WordLength.DEFAULT,
     val currentRow: Int = 0,
     val currentGuess: String = "",
     val gameStatus: GameStatus = GameStatus.PLAYING,

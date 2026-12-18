@@ -4,6 +4,9 @@
     <string name="back">Indietro</string>
     <string name="settings">Impostazioni</string>
     <string name="language_dictionary">Lingua e dizionario</string>
+    <string name="word_length">Lunghezza della parola</string>
+    <string name="word_length_description">Lettere per parola. Cambiandola inizia una nuova partita.</string>
+    <string name="word_length_value">%1$d lettere</string>
     <string name="vibration">Vibrazione</string>
     <string name="vibration_description">Feedback tattile alla pressione dei tasti</string>
     <string name="repeat_tutorial">Ripeti il tutorial</string>
@@ -40,7 +43,7 @@
     <string name="tutorial_not_in_word_title">⬛ Non nella parola</string>
     <string name="tutorial_hint_title">💡 Serve un suggerimento?</string>
     <string name="tutorial_completed_title">Sei pronto!</string>
-    <string name="tutorial_intro_desc">Indovina la parola in 6 tentativi. Ogni parola deve essere valida e di 5 lettere.</string>
+    <string name="tutorial_intro_desc">Indovina la parola in 6 tentativi. Le parole hanno 5 lettere di default; puoi sceglierne 6 o 7 nelle impostazioni.</string>
     <string name="tutorial_typing_desc">Dopo ogni tentativo, il colore delle caselle cambia per mostrare quanto ti sei avvicinato alla parola.</string>
     <string name="tutorial_checking_desc">Aspetta il risultato!</string>
     <string name="tutorial_correct_desc">La lettera \'%s\' è nella parola e nella posizione giusta.</string>

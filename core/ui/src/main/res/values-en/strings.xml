@@ -4,6 +4,9 @@
     <string name="back">Back</string>
     <string name="settings">Settings</string>
     <string name="language_dictionary">Language &amp; Dictionary</string>
+    <string name="word_length">Word length</string>
+    <string name="word_length_description">Letters per word. Changing it starts a new game.</string>
+    <string name="word_length_value">%1$d letters</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_description">Haptic feedback on key press</string>
     <string name="repeat_tutorial">Repeat Tutorial</string>
@@ -43,7 +46,7 @@
     <string name="tutorial_hint_title">💡 Need a hint?</string>
     <string name="tutorial_completed_title">You\'re all set!</string>
 
-    <string name="tutorial_intro_desc">Guess the word in 6 attempts. Each word must be a valid 5-letter word.</string>
+    <string name="tutorial_intro_desc">Guess the word in 6 attempts. Words have 5 letters by default; you can choose 6 or 7 in Settings.</string>
     <string name="tutorial_typing_desc">After each guess, the color of the tiles will change to show how close your guess was to the word.</string>
     <string name="tutorial_checking_desc">Wait for the feedback!</string>
     <string name="tutorial_correct_desc">The letter \'%s\' is in the word and in the correct spot.</string>

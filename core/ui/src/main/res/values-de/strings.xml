@@ -4,6 +4,9 @@
     <string name="back">Zurück</string>
     <string name="settings">Einstellungen</string>
     <string name="language_dictionary">Sprache &amp; Wörterbuch</string>
+    <string name="word_length">Wortlänge</string>
+    <string name="word_length_description">Buchstaben pro Wort. Eine Änderung startet ein neues Spiel.</string>
+    <string name="word_length_value">%1$d Buchstaben</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_description">Haptisches Feedback beim Tippen</string>
     <string name="repeat_tutorial">Anleitung wiederholen</string>
@@ -40,7 +43,7 @@
     <string name="tutorial_not_in_word_title">⬛ Nicht im Wort</string>
     <string name="tutorial_hint_title">💡 Brauchst du einen Hinweis?</string>
     <string name="tutorial_completed_title">Alles bereit!</string>
-    <string name="tutorial_intro_desc">Errate das Wort in 6 Versuchen. Jedes Wort muss ein gültiges Wort mit 5 Buchstaben sein.</string>
+    <string name="tutorial_intro_desc">Errate das Wort in 6 Versuchen. Wörter haben standardmäßig 5 Buchstaben, in den Einstellungen kannst du 6 oder 7 wählen.</string>
     <string name="tutorial_typing_desc">Nach jedem Tipp ändert sich die Farbe der Felder und zeigt, wie nah du am Wort warst.</string>
     <string name="tutorial_checking_desc">Warte auf die Rückmeldung!</string>
     <string name="tutorial_correct_desc">Der Buchstabe \'%s\' ist im Wort und an der richtigen Stelle.</string>

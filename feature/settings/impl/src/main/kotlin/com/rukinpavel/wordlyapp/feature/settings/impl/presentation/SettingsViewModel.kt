@@ -36,6 +36,11 @@ class SettingsViewModel @Inject constructor(
                 _state.update { it.copy(language = resolvedLanguage) }
             }.launchIn(viewModelScope)
 
+        appPreferencesRepository.wordLength
+            .onEach { length ->
+                _state.update { it.copy(wordLength = length) }
+            }.launchIn(viewModelScope)
+
         appPreferencesRepository.vibrationEnabled
             .onEach { enabled ->
                 _state.update { it.copy(vibrationEnabled = enabled) }
@@ -62,6 +67,11 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.OnLanguageChange -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateLanguage(intent.language)
+                }
+            }
+            is SettingsIntent.OnWordLengthChange -> {
+                viewModelScope.launch {
+                    appPreferencesRepository.updateWordLength(intent.length)
                 }
             }
             is SettingsIntent.OnVibrationChange -> {

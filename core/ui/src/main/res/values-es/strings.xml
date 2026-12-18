@@ -4,6 +4,9 @@
     <string name="back">Atrás</string>
     <string name="settings">Ajustes</string>
     <string name="language_dictionary">Idioma y diccionario</string>
+    <string name="word_length">Longitud de la palabra</string>
+    <string name="word_length_description">Letras por palabra. Al cambiarla empieza una nueva partida.</string>
+    <string name="word_length_value">%1$d letras</string>
     <string name="vibration">Vibración</string>
     <string name="vibration_description">Respuesta háptica al pulsar teclas</string>
     <string name="repeat_tutorial">Repetir tutorial</string>
@@ -40,7 +43,7 @@
     <string name="tutorial_not_in_word_title">⬛ No está en la palabra</string>
     <string name="tutorial_hint_title">💡 ¿Necesitas una pista?</string>
     <string name="tutorial_completed_title">¡Todo listo!</string>
-    <string name="tutorial_intro_desc">Adivina la palabra en 6 intentos. Cada palabra debe ser válida y tener 5 letras.</string>
+    <string name="tutorial_intro_desc">Adivina la palabra en 6 intentos. Las palabras tienen 5 letras por defecto; puedes elegir 6 o 7 en Ajustes.</string>
     <string name="tutorial_typing_desc">Después de cada intento, el color de las casillas cambia para mostrar lo cerca que estuviste de la palabra.</string>
     <string name="tutorial_checking_desc">¡Espera el resultado!</string>
     <string name="tutorial_correct_desc">La letra \'%s\' está en la palabra y en la posición correcta.</string>
