@@ -32,8 +32,8 @@ fun TutorialExplanation(
 ) {
     Box(
         modifier =
-        modifier
-            .padding(16.dp),
+            modifier
+                .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
@@ -62,9 +62,13 @@ fun TutorialExplanation(
                 val description =
                     when (targetStep) {
                         TutorialStep.Introduction -> localizedString(CoreUiR.string.tutorial_intro_desc)
+
                         TutorialStep.Typing -> localizedString(CoreUiR.string.tutorial_typing_desc)
+
                         TutorialStep.Checking -> localizedString(CoreUiR.string.tutorial_checking_desc)
+
                         TutorialStep.ExplainingCorrect -> localizedString(CoreUiR.string.tutorial_correct_desc, word[0])
+
                         TutorialStep.ExplainingWrongPosition ->
                             localizedString(
                                 CoreUiR.string.tutorial_wrong_pos_desc,
@@ -78,6 +82,7 @@ fun TutorialExplanation(
                             )
 
                         TutorialStep.ExplainingHint -> localizedString(CoreUiR.string.tutorial_hint_desc)
+
                         TutorialStep.Completed -> localizedString(CoreUiR.string.tutorial_completed_desc)
                     }
 

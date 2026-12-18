@@ -132,9 +132,9 @@ class BillingRepositoryImpl @Inject constructor(
                     id = details.productId,
                     name = details.name,
                     price =
-                    details.subscriptionOfferDetails?.firstOrNull()
-                        ?.pricingPhases?.pricingPhaseList?.firstOrNull()?.formattedPrice
-                        ?: "N/A",
+                        details.subscriptionOfferDetails?.firstOrNull()
+                            ?.pricingPhases?.pricingPhaseList?.firstOrNull()?.formattedPrice
+                            ?: "N/A",
                     description = details.description,
                     type = type,
                 )

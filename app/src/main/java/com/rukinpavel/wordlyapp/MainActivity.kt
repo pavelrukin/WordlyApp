@@ -77,9 +77,11 @@ class MainActivity : AppCompatActivity() {
             RESULT_OK -> {
                 // Обновление принято
             }
+
             RESULT_CANCELED -> {
                 // Обновление отклонено пользователем
             }
+
             ActivityResult.RESULT_IN_APP_UPDATE_FAILED -> {
                 // Ошибка обновления
             }

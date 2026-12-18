@@ -67,11 +67,11 @@ fun FloralBackground(
                     sizePercent = random.nextFloat() * 0.15f + 0.1f,
                     rotationSpeed = (random.nextFloat() - 0.5f) * 2f,
                     color =
-                    when (random.nextInt(3)) {
-                        0 -> PetalPink.copy(alpha = 0.3f)
-                        1 -> LilacSoft.copy(alpha = 0.3f)
-                        else -> SkyPeach.copy(alpha = 0.3f)
-                    },
+                        when (random.nextInt(3)) {
+                            0 -> PetalPink.copy(alpha = 0.3f)
+                            1 -> LilacSoft.copy(alpha = 0.3f)
+                            else -> SkyPeach.copy(alpha = 0.3f)
+                        },
                 )
             }
         }
@@ -88,11 +88,11 @@ fun FloralBackground(
 
             drawRect(
                 brush =
-                Brush.linearGradient(
-                    colors = listOf(colorStart, colorMid, colorEnd),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height),
-                ),
+                    Brush.linearGradient(
+                        colors = listOf(colorStart, colorMid, colorEnd),
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, size.height),
+                    ),
             )
 
             flowers.forEach { flower ->

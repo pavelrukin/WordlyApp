@@ -97,17 +97,17 @@ fun LetterTile(
     Surface(
         color = backgroundColor,
         modifier =
-        modifier
-            .size(size)
-            .graphicsLayer {
-                val pop = if (char != ' ' && shownState == LetterState.INITIAL) scale else 1f
-                scaleX = pop
-                scaleY = pop
-                rotationX = flipRotation.value
-                cameraDistance = FLIP_CAMERA_DISTANCE * density
-            }
-            .shadow(if (isFilled) 2.dp else 0.dp, shape)
-            .border(borderWidth, borderColor, shape),
+            modifier
+                .size(size)
+                .graphicsLayer {
+                    val pop = if (char != ' ' && shownState == LetterState.INITIAL) scale else 1f
+                    scaleX = pop
+                    scaleY = pop
+                    rotationX = flipRotation.value
+                    cameraDistance = FLIP_CAMERA_DISTANCE * density
+                }
+                .shadow(if (isFilled) 2.dp else 0.dp, shape)
+                .border(borderWidth, borderColor, shape),
         shape = shape,
     ) {
         Box(contentAlignment = Alignment.Center) {

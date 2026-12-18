@@ -171,21 +171,21 @@ fun GameContent(
                     }
                 },
                 colors =
-                TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Unspecified,
-                    navigationIconContentColor = Color.Unspecified,
-                    titleContentColor = Color.Unspecified,
-                    actionIconContentColor = Color.Unspecified,
-                ),
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Unspecified,
+                        navigationIconContentColor = Color.Unspecified,
+                        titleContentColor = Color.Unspecified,
+                        actionIconContentColor = Color.Unspecified,
+                    ),
             )
         },
     ) { padding ->
         BoxWithConstraints(
             modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(padding),
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             val keyboardRowCount = uiState.language.keyboardRows.size
             val keyboardBudget = maxHeight * KEYBOARD_HEIGHT_FRACTION - KEYBOARD_FIXED_HEIGHT
@@ -195,17 +195,17 @@ fun GameContent(
 
             Column(
                 modifier =
-                Modifier
-                    .fillMaxSize(),
+                    Modifier
+                        .fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box(
                     modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
@@ -317,17 +317,17 @@ fun GameContent(
                 WordlyDialog(
                     onDismissRequest = { },
                     title =
-                    if (isWon) {
-                        localizedString(CoreUiR.string.you_won)
-                    } else {
-                        localizedString(CoreUiR.string.game_over)
-                    },
+                        if (isWon) {
+                            localizedString(CoreUiR.string.you_won)
+                        } else {
+                            localizedString(CoreUiR.string.game_over)
+                        },
                     icon =
-                    if (isWon) {
-                        Icons.Default.AutoAwesome
-                    } else {
-                        Icons.Default.SentimentDissatisfied
-                    },
+                        if (isWon) {
+                            Icons.Default.AutoAwesome
+                        } else {
+                            Icons.Default.SentimentDissatisfied
+                        },
                     text = {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -410,11 +410,11 @@ private fun HintCard(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint =
-                    if (isTranslationShown) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                        if (isTranslationShown) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             } else {
                 HintText(text, null)
@@ -553,35 +553,35 @@ private fun GameScreenPreviewContent(
     WordlyTheme {
         GameContent(
             uiState =
-            GameUiState(
-                language = language,
-                wordLength = wordLength,
-                wordHint = wordHint,
-                hintTranslation = hintTranslation,
-                showTranslation = showTranslation,
-                nativeLanguage = nativeLanguage,
-                board =
-                List(WordLength.MAX_ATTEMPTS) { rowIndex ->
-                    if (rowIndex == 0) {
-                        listOf(
-                            BoardLetter('W', LetterState.CORRECT),
-                            BoardLetter('O', LetterState.CORRECT),
-                            BoardLetter('R', LetterState.WRONG_POSITION),
-                            BoardLetter('D', LetterState.NOT_IN_WORD),
-                            BoardLetter('S', LetterState.INITIAL),
-                        ) + List(wordLength - 5) { BoardLetter() }
-                    } else {
-                        List(wordLength) { BoardLetter() }
-                    }
-                },
-                keyboardLetterStates =
-                mapOf(
-                    'W' to LetterState.CORRECT,
-                    'O' to LetterState.CORRECT,
-                    'R' to LetterState.WRONG_POSITION,
-                    'D' to LetterState.NOT_IN_WORD,
+                GameUiState(
+                    language = language,
+                    wordLength = wordLength,
+                    wordHint = wordHint,
+                    hintTranslation = hintTranslation,
+                    showTranslation = showTranslation,
+                    nativeLanguage = nativeLanguage,
+                    board =
+                        List(WordLength.MAX_ATTEMPTS) { rowIndex ->
+                            if (rowIndex == 0) {
+                                listOf(
+                                    BoardLetter('W', LetterState.CORRECT),
+                                    BoardLetter('O', LetterState.CORRECT),
+                                    BoardLetter('R', LetterState.WRONG_POSITION),
+                                    BoardLetter('D', LetterState.NOT_IN_WORD),
+                                    BoardLetter('S', LetterState.INITIAL),
+                                ) + List(wordLength - 5) { BoardLetter() }
+                            } else {
+                                List(wordLength) { BoardLetter() }
+                            }
+                        },
+                    keyboardLetterStates =
+                        mapOf(
+                            'W' to LetterState.CORRECT,
+                            'O' to LetterState.CORRECT,
+                            'R' to LetterState.WRONG_POSITION,
+                            'D' to LetterState.NOT_IN_WORD,
+                        ),
                 ),
-            ),
             sideEffect = MutableSharedFlow(),
             onEvent = {},
             onSettingsClick = {},
