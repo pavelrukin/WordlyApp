@@ -45,6 +45,49 @@ class UiResourcesTest {
     }
 
     @Test
+    fun `native language strings exist in every language`() {
+        val keys =
+            listOf(
+                "native_language",
+                "native_language_description",
+                "native_language_off",
+                "cd_show_translation",
+                "cd_show_original",
+            )
+        listOf("values").plus(Language.entries.map { folder(it) }).forEach { folder ->
+            val strings = strings(folder)
+            keys.forEach { key ->
+                assertTrue("$key missing or blank in $folder", strings[key].orEmpty().isNotBlank())
+            }
+        }
+    }
+
+    @Test
+    fun `translate and original card labels differ in every language`() {
+        Language.entries.forEach { language ->
+            val strings = strings(folder(language))
+            assertTrue(
+                "${language.code}: cd_show_translation and cd_show_original must differ",
+                strings.getValue("cd_show_translation") != strings.getValue("cd_show_original"),
+            )
+        }
+    }
+
+    @Test
+    fun `default native language strings match English`() {
+        val default = strings("values")
+        val english = strings("values-en")
+        listOf(
+            "native_language",
+            "native_language_description",
+            "native_language_off",
+            "cd_show_translation",
+            "cd_show_original",
+        )
+            .forEach { key -> assertEquals("default $key differs from English", english[key], default[key]) }
+    }
+
+    @Test
     fun `tutorial intro tells the player that 6 and 7 letters are selectable in every language`() {
         Language.entries.forEach { language ->
             val intro = strings(folder(language)).getValue("tutorial_intro_desc")
