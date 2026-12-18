@@ -248,16 +248,34 @@ fun GameContent(
                         title = localizedString(CoreUiR.string.out_of_hints),
                         icon = Icons.Default.Info,
                         text = {
-                            Text(
-                                text = localizedString(CoreUiR.string.watch_ad_description),
-                                textAlign = TextAlign.Center,
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                            )
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                ) {
+                                    Text(
+                                        text = "Ad",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = localizedString(CoreUiR.string.watch_ad_description),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         },
                         confirmButton = {
                             WordlyDialogButton(
                                 onClick = { onEvent(GameUiEvent.OnWatchAdClick) },
-                                text = localizedString(CoreUiR.string.watch_video),
+                                text = "▶ " + localizedString(CoreUiR.string.watch_video) + "  (Ad)",
                             )
                         },
                         dismissButton = {
