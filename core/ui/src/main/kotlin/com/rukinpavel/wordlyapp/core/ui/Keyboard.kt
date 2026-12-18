@@ -84,10 +84,10 @@ fun Keyboard(
 
         Column(
             modifier =
-            Modifier
-                .widthIn(max = 600.dp)
-                .fillMaxWidth()
-                .padding(outerPadding),
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .padding(outerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -173,17 +173,17 @@ fun KeyItem(
 
     Surface(
         modifier =
-        modifier
-            .height(keyHeight)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null, // Disable default ripple to emphasize custom animation
-                onClick = onClick,
-            ),
+            modifier
+                .height(keyHeight)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null, // Disable default ripple to emphasize custom animation
+                    onClick = onClick,
+                ),
         shape = shape,
         color = backgroundColor,
         tonalElevation = 2.dp,
@@ -237,11 +237,11 @@ private fun KeyboardPreviewContent(language: Language) {
             Keyboard(
                 language = language,
                 letterStates =
-                mapOf(
-                    'Q' to LetterState.CORRECT,
-                    'W' to LetterState.WRONG_POSITION,
-                    'E' to LetterState.NOT_IN_WORD,
-                ),
+                    mapOf(
+                        'Q' to LetterState.CORRECT,
+                        'W' to LetterState.WRONG_POSITION,
+                        'E' to LetterState.NOT_IN_WORD,
+                    ),
                 onKeyClick = {},
                 onDeleteClick = {},
                 onEnterClick = {},

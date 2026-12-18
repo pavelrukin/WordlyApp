@@ -34,7 +34,9 @@ constructor(private val appPreferencesRepository: AppPreferencesRepository) :
             }
 
             OnboardingEvent.NextStep -> handleNextStep()
+
             OnboardingEvent.PlayAgain -> resetTutorial()
+
             OnboardingEvent.CompleteOnboarding -> completeOnboarding()
         }
     }

@@ -276,9 +276,13 @@ constructor(
             }
 
             GameUiEvent.OnPlayAgainClick -> resetGame()
+
             GameUiEvent.OnHintClick -> if (isBoardReady) handleHintClick()
+
             GameUiEvent.OnHintCardClick -> toggleTranslation()
+
             GameUiEvent.OnWatchAdClick -> watchAd()
+
             GameUiEvent.OnDismissAdDialog -> {
                 _uiState.update { it.copy(showAdDialog = false) }
                 saveStateToHandle(_uiState.value, targetWord)

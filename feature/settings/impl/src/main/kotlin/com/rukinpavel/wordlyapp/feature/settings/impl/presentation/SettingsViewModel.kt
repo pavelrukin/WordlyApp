@@ -74,21 +74,25 @@ class SettingsViewModel @Inject constructor(
                     appPreferencesRepository.updateLanguage(intent.language)
                 }
             }
+
             is SettingsIntent.OnNativeLanguageChange -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateNativeLanguage(intent.nativeLanguage)
                 }
             }
+
             is SettingsIntent.OnWordLengthChange -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateWordLength(intent.length)
                 }
             }
+
             is SettingsIntent.OnVibrationChange -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateVibrationEnabled(intent.enabled)
                 }
             }
+
             is SettingsIntent.OnNotificationsChange -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateNotificationsEnabled(intent.enabled)
@@ -103,12 +107,14 @@ class SettingsViewModel @Inject constructor(
                     }
                 }
             }
+
             SettingsIntent.OnRepeatTutorialClick -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateTutorialCompleted(false)
                     _effect.send(SettingsEffect.NavigateToOnboarding)
                 }
             }
+
             is SettingsIntent.OnPurchasePremiumClick -> {
                 viewModelScope.launch {
                     billingRepository.purchaseSubscription(intent.option)
