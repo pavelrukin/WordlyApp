@@ -133,10 +133,10 @@ class WordDictionaryTest {
     }
 
     @Test
-    fun `every entry has translations for all wave 1 targets`() {
+    fun `every entry has translations for all translation targets`() {
         Language.entries.forEach { language ->
             dictionary(language).words.forEach { entry ->
-                WAVE_1_TARGETS.filter { it != language }.forEach { target ->
+                TRANSLATION_TARGETS.filter { it != language }.forEach { target ->
                     assertTrue(
                         "${language.code}: ${entry.word} has no ${target.code} translation",
                         entry.translations.containsKey(target.code),
@@ -236,6 +236,6 @@ class WordDictionaryTest {
     private companion object {
         const val MIN_WORDS_PER_LENGTH = 100
         const val MAX_HINT_LENGTH = 60
-        val WAVE_1_TARGETS = listOf(Language.EN, Language.RU, Language.UK)
+        val TRANSLATION_TARGETS = Language.entries
     }
 }
