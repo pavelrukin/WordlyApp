@@ -1,18 +1,23 @@
 # План разработки: расширение языков для выхода на рынок ЕС
 
-> task_slug: `expand-eu-languages` · режим: только план · дата: 2026-12-18
+> task_slug: `expand-eu-languages` · режим: только план · дата: 2026-12-18 · ревизия 2 (по отзыву пользователя)
 > Вход: `01-business-analysis.md`. Каталога `openspec/` нет, поэтому `tasks.md` не ведётся.
 > Стек: Android, Kotlin, Compose, **Hilt**, Navigation3, DataStore. Код пишется в стиле проекта, Koin не вводим.
 
+## Что изменилось в ревизии 2
+
+- Предложение 1 принято (✓): первая волна DE, FR, ES, IT, PL, язык остаётся одной настройкой.
+- Предложение 5 пересмотрено: с учётом будущих переводов и слов длиннее 5 букв рекомендуется JSON в `assets` для всех 8 языков. Пока не принято.
+- Предложение 9 принято (✓): GDPR/UMP вне scope, перенесено в подготовку релиза. Добавлен раздел «Release checklist».
+- Новое предложение 10: адаптивная клавиатура и игровой экран. Добавлен отдельный шаг реализации с критериями приёмки (PL и DE на 320×640 dp, foldable и планшет), проверка через skill `adaptive` и `android` CLI.
+- Добавлен раздел «Future work»: режим изучения языка с переводом подсказок и слова длиннее 5 букв.
+
 ## Proposals
 
-### 1. Первая волна: DE, FR, ES, IT, PL. Язык остаётся одной настройкой: интерфейс, словарь и клавиатура вместе, как сейчас
-Состав языков в брифе не указан. Этот список взят из гипотезы BA (`[hypothesis]`, FR-1, открытые вопросы 1 и 2) по размеру рынков ЕС. Одна настройка повторяет текущую модель (`values/strings.xml:4`, `SettingsScreen.kt:238`).
-**Why not сразу DE, FR, ES, IT, PL, PT, NL?** Основной объём работы это контент: словарь, подсказки и проверка носителем. Семь языков за раз почти в полтора раза увеличивают объём и риск ошибок в контенте, а код при этом одинаковый. PT и NL можно добавить следующей волной по тому же чек-листу.
-Alternatives:
-- 1a — DE, FR, ES, IT, PL, PT, NL сразу: больше охват, примерно +40% контента и ревью.
-- 1b — только DE, FR, ES: самый быстрый выход, без Польши и Италии.
-- 1c — разделить язык интерфейса и язык словаря: новая настройка, миграция DataStore и UI, это отдельная фича.
+### 1. ✓ Первая волна: DE, FR, ES, IT, PL. Язык остаётся одной настройкой: интерфейс, словарь и клавиатура вместе, как сейчас
+Список подтвердил пользователь. Одна настройка повторяет текущую модель (`values/strings.xml:4`, `SettingsScreen.kt:238`). PT и NL можно добавить следующей волной по тому же чек-листу (раздел «Порядок реализации»).
+**Why not разделить язык интерфейса и язык словаря уже сейчас?** Для будущего режима изучения языка (см. «Future work») понадобится понятие «родной язык», но это отдельная настройка со своей миграцией DataStore и UI. В этой фиче оно не нужно, а архитектура его не блокирует: `Language` и словари уже параметризованы языком.
+Alternatives: отклонены пользователем (1a — сразу 7 языков, 1b — только DE, FR, ES). Разделение настроек перенесено в «Future work».
 
 ### 2. Буквы с диакритикой: отдельная клавиша только для самостоятельных букв алфавита, ударения нормализуются при подготовке словаря, слова с «ß» в словарь не берутся
 Правила по языкам:
@@ -38,19 +43,27 @@ Alternatives:
 - 3c — контент готовит заказчик: dev-фаза делает только каркас и тесты целостности.
 
 ### 4. Раскладки клавиатуры переносятся в `Language` как свойство `keyboardRows: List<String>`, а `Keyboard.kt` читает его вместо `when`
-`core:model` это чистый Kotlin. Раскладка там нужна тесту целостности в `core:data`: проверить, что каждая буква каждого слова есть на клавиатуре своего языка (Story 3). Сейчас `core:data` не видит `core:ui`. Заодно уходит одно из мест, где список языков захардкожен (`Keyboard.kt:55-77`).
+`core:model` это чистый Kotlin. Раскладка там нужна тесту целостности в `core:data`: проверить, что каждая буква каждого слова есть на клавиатуре своего языка (Story 3). Сейчас `core:data` не видит `core:ui`. Заодно уходит одно из мест, где список языков захардкожен (`Keyboard.kt:55-77`). Количество рядов (`keyboardRows.size`) нужно и адаптивной клавиатуре из предложения 10.
 **Why not просто добавить ветки в `when` в `Keyboard.kt`?** Тогда тест «все буквы словаря есть на клавиатуре» придётся делать с дублированием раскладок в тесте или с новой зависимостью `core:ui` → `core:data`. Дубль раскладки в тесте рано или поздно разойдётся с настоящей.
 Alternatives:
 - 4a — дописать ветки в `when` в `Keyboard.kt`, а в тесте держать копию раскладок: минимальный дифф, риск расхождения.
 - 4b — отдельный `object KeyboardLayouts` в `core:model`: то же, что предложение 4, но без правки enum.
 
-### 5. Словари новых языков лежат в отдельных Kotlin-файлах по одному на язык (`core/data/.../repository/words/`); EN, RU и UK остаются в `LocalWordRepository.kt` без изменений
-`LocalWordRepository` получает новые ветки в двух `when`, которые ссылаются на `internal val deWords: List<WordEntry>` и т.д. Контракт `WordRepository` не меняется.
-**Why not дописать всё в `LocalWordRepository.kt`?** Файл вырастет с 363 до примерно 900 строк, и ревью контента по языкам станет неудобным. Переносить существующие словари без запроса не стоит: это правка соседнего кода.
+### 5. Словари всех 8 языков хранятся как JSON в `core/data/src/main/assets/words/{code}.json` и читаются через kotlinx.serialization; EN, RU и UK переносятся туда же 1:1, Kotlin-списки из `LocalWordRepository.kt` удаляются
+Пересмотрено с учётом будущих идей пользователя (перевод подсказок на родной язык и слова длиннее 5 букв, см. «Future work»). Формат файла, версия 1:
+```json
+{ "version": 1, "language": "de", "words": [ { "word": "WORTE", "hint": "…" } ] }
+```
+- **Будущий перевод** добавляется необязательным полем записи, например `"translations": { "ru": "…", "en": "…" }`. В DTO это `val translations: Map<String, String> = emptyMap()`, а парсер создаётся с `ignoreUnknownKeys = true`, поэтому старые сборки новые поля просто пропустят. Контракт `WordRepository` в этой фиче не меняется.
+- **Будущая длина слова** берётся из самого слова. Сейчас репозиторий фильтрует `word.length == 5`, как и раньше (`LocalWordRepository.kt:341`). Для слов длиннее 5 букв фильтр станет параметром, а формат файла не изменится.
+- **Устройство:** `@Serializable` DTO и маппер в `WordEntry` в `core:data`; `LocalWordRepository` получает `@ApplicationContext Context` и `DispatcherProvider` (`core/common/.../DispatcherProvider.kt`), читает файл на `dispatchers.io` при первом обращении к языку и кэширует список в памяти под `Mutex`. Разбор JSON вынесен в чистую функцию `parseWordDictionary(json: String): List<WordEntry>`, поэтому тест целостности читает те же файлы из `src/main/assets/words/` через `File` без Robolectric.
+- **Зависимости (нужно согласие):** новая строка `kotlinx-serialization-json` в `libs.versions.toml` с существующим `version.ref = "kotlinxSerialization"` (новых версий нет), плагин `org.jetbrains.kotlin.plugin.serialization` в `core/data/build.gradle.kts` (он уже используется в `core:navigation`).
+
+**Why not Kotlin-файлы по одному на язык, как в ревизии 1?** Для текущих 100 слов они работают, но под будущие идеи масштабируются плохо. Перевод на 7 родных языков умножает объём записи примерно в 8 раз, а словари с 6–7-буквенными словами вырастут до тысяч записей. Большой `listOf(...)` компилируется в один статический инициализатор, и у JVM-метода есть предел 64 КБ байткода («Method too large»). Кроме того, носителям и переводчикам удобнее править JSON, а не Kotlin, и правка контента не требует перекомпиляции модуля. EN, RU и UK переносятся сейчас, потому что режим изучения языка нужен прежде всего им (например, EN с подсказками на русском). Иначе будут два источника словарей, и миграцию всё равно придётся делать позже. Удаление Kotlin-списков это правка существующего кода, поэтому оно вынесено сюда явно и требует согласия.
 Alternatives:
-- 5a — всё в `LocalWordRepository.kt`: в одном месте, но файл огромный.
-- 5b — JSON в `assets` с парсингом через kotlinx.serialization: меньше dex, но это новый паттерн, нужен I/O на диспатчере и тесты с Robolectric или assets.
-- 5c — вынести в отдельные файлы и EN, RU, UK: единообразно, но лишний дифф.
+- 5a — Kotlin-файлы на язык (`repository/words/GermanWords.kt` и т.д.), EN/RU/UK не трогать: минимальный дифф и без новых зависимостей, но переход на JSON придётся делать при первой же будущей фиче.
+- 5b — JSON только для пяти новых языков, EN/RU/UK остаются в Kotlin: меньше дифф, но два источника данных в одном репозитории.
+- 5c — всё в `LocalWordRepository.kt`: в одном месте, файл около 900 строк, проблемы масштабирования те же, что у 5a.
 
 ### 6. Папка `core/ui/src/main/res/values/` становится английской (копия `values-en`); уведомления по-прежнему берут системную локаль
 Это закрывает FR-7 и Story 4 без изменений в коде уведомлений. С `values-de` на немецкой системе напоминание будет на немецком, на неподдерживаемой системе на английском, а не на русском. Решение по BA FR-7 (`[inference]`) и открытому вопросу 6. `values-ru` уже содержит все 71 ключ, поэтому русские пользователи ничего не теряют.
@@ -67,30 +80,43 @@ Alternatives:
 - 7b — эндонимы, но `lang_*` во всех файлах не трогать, только добавлять новые: без удаления, зато дублирование.
 
 ### 8. Экран настроек получает `verticalScroll`; номер версии идёт сразу за контентом, а не прижат к низу
-При 8 языках раскрытый список занимает около 450 dp и на экране 320×640 dp не помещается (Story 2). `Spacer(Modifier.weight(1f))` (`SettingsScreen.kt:201`) в прокручиваемой колонке получает 0 высоты, поэтому версия поднимется под кнопку «Повторить обучение».
+При 8 языках раскрытый список занимает около 450 dp и на экране 320×640 dp не помещается (Story 2). `Spacer(Modifier.weight(1f))` (`SettingsScreen.kt:201`) в прокручиваемой колонке получает 0 высоты, поэтому версия поднимется под кнопку «Повторить обучение». Прокрутка через `rememberScrollState()`, чтобы позиция переживала поворот и fold/unfold (skill `adaptive`, шаг 6.2).
 **Why not сохранить версию внизу через `BoxWithConstraints` + `heightIn(min = maxHeight)`?** Это ещё один уровень вложенности ради подписи с версией. Если это важно, переключиться легко.
 Alternatives:
 - 8a — `BoxWithConstraints` + `heightIn(min)`: версия остаётся внизу, когда контент помещается.
 - 8b — ограничить высоту только списка языков (`heightIn(max)` + свой скролл): вложенный скролл, хуже на маленьких экранах.
 
-### 9. Вне scope, отдельными задачами: GDPR-согласие (UMP/CMP), проверка догадки по словарю (`not_in_word_list`), локализация листинга Google Play и политики конфиденциальности
-UMP это новая зависимость, изменение потока запуска рекламы и настройка сообщений в AdMob. Проверка по словарю это новый контракт репозитория и большие списки допустимых слов. Листинг делается в Play Console. Ответы на открытые вопросы BA 5, 8 и 9.
-**Why not включить UMP сюда же?** Языки и рекламное согласие независимы, их можно выпускать по отдельности, а UMP меняет поток запуска рекламы и требует отдельного QA. Без CMP реклама в EEA продолжит работать, только в ограниченном режиме (Google AdMob Help 13554116), поэтому языки не блокируются.
+### 9. ✓ Вне scope, отдельными задачами: GDPR-согласие (UMP/CMP) переносится в подготовку релиза для ЕС; проверка догадки по словарю (`not_in_word_list`) и локализация листинга Google Play и политики конфиденциальности тоже не входят
+Пользователь подтвердил: CMP для EEA, UK и CH решается на этапе подготовки релиза. Пункт добавлен в «Release checklist». UMP это новая зависимость, изменение потока запуска рекламы и настройка сообщений в AdMob. Проверка по словарю это новый контракт репозитория и большие списки допустимых слов. Листинг делается в Play Console.
+**Why not включить UMP сюда же?** Языки и рекламное согласие независимы, их можно выпускать по отдельности, а UMP меняет поток запуска рекламы и требует отдельного QA. Без CMP реклама в EEA работает, только в ограниченном режиме (Google AdMob Help 13554116), поэтому языки не блокируются.
+Alternatives: отклонены (9a — UMP в этой задаче, 9b — проверка по словарю в этой задаче).
+
+### 10. Клавиатура и игровое поле подстраиваются под размер окна: высота клавиш вычисляется из доступной высоты (от 40 до 56 dp), на окнах уже 360 dp уменьшаются отступы, на широких окнах клавиатура ограничена шириной 600 dp и центрируется; раскладки PL (4 ряда) и DE (11 клавиш) остаются как в черновике
+Ответ на замечание пользователя: PL в 4 ряда добавляет около 64 dp, DE с 11 клавишами в ряду на 320 dp тесная. Расчёт для 320×640 dp (контентная высота около 504 dp после status bar, navigation bar и top app bar): сейчас клавиатура EN занимает 3 × 56 + 2 × 8 + 16 + 24 ≈ 224 dp, а клетка поля около 32 dp. PL с 4 рядами по 56 dp дала бы 288 dp, и клетка упала бы примерно до 22 dp, ниже минимума 24 dp из `WordGrid` (`GameScreen.kt:353-354`). Поле перестало бы помещаться.
+Что меняется:
+- `Keyboard` получает параметр `keyHeight: Dp = 56.dp` и передаёт его в `KeyItem` вместо захардкоженных `56.dp` (`Keyboard.kt:180`). Значение по умолчанию сохраняет текущее поведение и превью.
+- `GameScreen` оборачивает колонку в `BoxWithConstraints` (такой же приём уже есть в `WordGrid`, `GameScreen.kt:347`) и считает высоту клавиш так, чтобы клавиатура занимала не больше примерно 40% высоты: `keyHeight = ((maxHeight * 0.4f - fixedPadding) / rows).coerceIn(40.dp, 56.dp)`, где `rows = language.keyboardRows.size`. Коэффициент и границы подбираются по скриншотам на эмуляторе (шаг 3 порядка реализации). На обычном телефоне (контент от 700 dp) получается 56 dp, то есть ничего не меняется.
+- При `maxWidth < 360.dp` горизонтальный отступ между клавишами 3 dp вместо 4 и внешний padding клавиатуры 4 dp вместо 8 (тот же порог 360 dp, что в `WordGrid`). Для DE это около 25,6 dp на клавишу вместо 24 dp. Это больше, чем у RU и UK сейчас: там по 12 клавиш в ряду, около 22 dp.
+- `Keyboard` получает `Modifier.widthIn(max = 600.dp)` с центрированием, чтобы на планшете и развёрнутом foldable клавиши не растягивались до 80–100 dp в ширину.
+- Новых зависимостей нет: `BoxWithConstraints` и `widthIn` есть в Compose foundation, `core:ui` не получает `material3-adaptive`.
+
+**Why not уместить польские буквы в 3 ряда (убрать Q, V, X или показывать Ą, Ć… долгим нажатием)?** Без Q, V, X на 3 ряда приходится 32 буквы, это 11 клавиш в рядах и 10 + ENTER + DEL в последнем, около 20 dp на единицу ширины при 320 dp. Это хуже, чем 4 ряда пониже. Долгое нажатие в игре плохо обнаруживается, а в Wordle-подобных играх буквы на клавиатуре окрашиваются по результату. Польская буква, спрятанная в попапе, не покажет свой цвет, и это ломает подсказку игроку. Сжатие высоты клавиш до 40–44 dp решает задачу только на маленьких экранах и не трогает остальных пользователей.
 Alternatives:
-- 9a — включить UMP в эту задачу: один релиз «для ЕС», но scope и риск примерно вдвое больше.
-- 9b — включить проверку по словарю: нужны списки допустимых слов на каждый язык, это тысячи слов.
+- 10a — PL без Q, V, X, польские буквы в 3 рядах: клавиатура ниже, но клавиши уже, около 20 dp.
+- 10b — польские (и немецкие) буквы через долгое нажатие на базовую букву: 3 ряда, но окраска состояния буквы скрыта.
+- 10c — плюс к предложению 10: Compose Preview Screenshot Testing для регресса на разных размерах окна. Нужен новый плагин и согласие, пока только ручная проверка.
 
 ## Решения без альтернатив (тело плана)
 
 - **Автоопределение языка.** `Language.getSystemLanguage()` = `fromCode(Locale.getDefault().language)`. `fromCode` уже возвращает EN для неизвестного кода, а `Locale.language` региона не содержит, так что `de-AT` и `de-CH` дают DE. `getAppLocale(null)` в `LocalizationUtils.kt` использует `Language.getSystemLanguage().code` вместо `listOf("en","ru","uk")`. Список языков остаётся только в enum.
 - **Демо-слово онбординга** для каждого языка: 5 букв, буквы на позициях 0, 2 и 3 разные и есть на клавиатуре языка (`TutorialExplanation.kt:67-77`). Черновик: DE `WORTE`, FR `LIVRE`, ES `LETRA`, IT `LIBRO`, PL `SŁOWA`.
-- **Подпись ENTER** не длиннее 6 символов (12 sp, `maxLines = 1`, `Keyboard.kt:199-206`): DE `ENTER`, FR `ENTRÉE`, ES `ENVIAR`, IT `INVIO`, PL `ENTER`.
+- **Подпись ENTER** не длиннее 6 символов (12 sp, `maxLines = 1`, `Keyboard.kt:199-206`): DE `ENTER`, FR `ENTRÉE`, ES `ENVIAR`, IT `INVIO`, PL `ENTER`. При ширине 1.5 единицы на 320 dp `ENTRÉE` и `ENVIAR` проверяются на обрезку в шаге 3.
 - **Раскладки** (черновик, сверяется с предложением 2):
   - DE: `QWERTZUIOPÜ` / `ASDFGHJKLÖÄ` / `YXCVBNM`
   - FR: `AZERTYUIOP` / `QSDFGHJKLM` / `WXCVBN`
   - ES: `QWERTYUIOP` / `ASDFGHJKLÑ` / `ZXCVBNM`
   - IT: `QWERTYUIOP` / `ASDFGHJKL` / `ZXCVBNM`
-  - PL: `QWERTYUIOP` / `ASDFGHJKLŁ` / `ZXCVBNM` / `ĄĆĘŃÓŚŹŻ`. Последний ряд получает ENTER и DEL, это уже работает для любого числа рядов (`Keyboard.kt:102-138`). Итого 4 ряда, см. риски.
+  - PL: `QWERTYUIOP` / `ASDFGHJKLŁ` / `ZXCVBNM` / `ĄĆĘŃÓŚŹŻ`. Последний ряд получает ENTER и DEL, это уже работает для любого числа рядов (`Keyboard.kt:102-138`). Высота решается предложением 10.
 - **Версионирование и релизный workflow** не трогаем. `app/build.gradle.kts` меняется только в `localeFilters`.
 
 ## Files to create
@@ -102,13 +128,12 @@ Alternatives:
 | `core/ui/src/main/res/values-es/strings.xml` | то же, испанский |
 | `core/ui/src/main/res/values-it/strings.xml` | то же, итальянский |
 | `core/ui/src/main/res/values-pl/strings.xml` | то же, польский |
-| `core/data/src/main/kotlin/com/rukinpavel/wordlyapp/core/data/repository/words/GermanWords.kt` | `internal val deWords: List<WordEntry>`, около 100 записей |
-| `.../repository/words/FrenchWords.kt` | `frWords` |
-| `.../repository/words/SpanishWords.kt` | `esWords` |
-| `.../repository/words/ItalianWords.kt` | `itWords` |
-| `.../repository/words/PolishWords.kt` | `plWords` |
+| `core/data/src/main/assets/words/{en,ru,uk,de,fr,es,it,pl}.json` | Словари по схеме версии 1 (предложение 5). EN, RU, UK переносятся 1:1 из `LocalWordRepository.kt`, новые около 100 записей |
+| `core/data/src/main/kotlin/com/rukinpavel/wordlyapp/core/data/repository/words/WordDictionaryDto.kt` | `@Serializable` DTO (`version`, `language`, `words`), `parseWordDictionary(json): List<WordEntry>` |
 | `core/model/src/test/kotlin/com/rukinpavel/wordlyapp/core/model/LanguageTest.kt` | `fromCode` (известный, неизвестный и пустой код), `getSystemLanguage` с `Locale.setDefault` для `de`, `de-CH`, `hu` → EN (с восстановлением локали в `@After`), уникальность кодов, в каждой раскладке нет дублей букв |
-| `core/data/src/test/kotlin/com/rukinpavel/wordlyapp/core/data/repository/LocalWordRepositoryTest.kt` | для каждого `Language`: словарь не пуст, все слова длиной 5 и `word == word.uppercase()` (ловит ß и строчные), нет дублей, каждая буква есть в `language.keyboardRows`, подсказки не пустые, `getHint(getRandomWord(l), l) != null` |
+| `core/data/src/test/kotlin/com/rukinpavel/wordlyapp/core/data/repository/WordDictionaryTest.kt` | Для каждого `Language` читает `src/main/assets/words/{code}.json` через `parseWordDictionary`: файл есть, `language` совпадает, словарь не пуст, все слова длиной 5 и `word == word.uppercase()` (ловит ß и строчные), нет дублей, каждая буква есть в `language.keyboardRows`, подсказки не пустые. Для EN, RU, UK число записей равно числу в прежних Kotlin-списках |
+
+Если выбрана альтернатива 5a, вместо JSON и DTO создаются `repository/words/{German,French,Spanish,Italian,Polish}Words.kt`, а тест работает со списками напрямую.
 
 ## Files to modify
 
@@ -116,33 +141,59 @@ Alternatives:
 |---|---|
 | `core/model/src/main/kotlin/.../core/model/Language.kt` | Новые значения `DE("de")`, `FR("fr")`, `ES("es")`, `IT("it")`, `PL("pl")`; свойство `keyboardRows: List<String>` (предложение 4); `getSystemLanguage()` через `fromCode` |
 | `core/model/build.gradle.kts` | `testImplementation(libs.junit)` по образцу `core/domain/build.gradle.kts:11`, нужно для `LanguageTest` |
-| `core/ui/src/main/kotlin/.../core/ui/Keyboard.kt` | `val rows = language.keyboardRows.map { it.toList() }` вместо `when`; дополнительное `@Preview` 320 dp для самой широкой раскладки (DE) и самой высокой (PL) |
+| `core/ui/src/main/kotlin/.../core/ui/Keyboard.kt` | `val rows = language.keyboardRows.map { it.toList() }` вместо `when`; параметр `keyHeight: Dp = 56.dp` в `Keyboard` и `KeyItem`; уменьшенные отступы при ширине меньше 360 dp; `widthIn(max = 600.dp)` (предложение 10). Превью: DE и PL на `widthDp = 320`, PL на `Devices.FOLDABLE` и `Devices.TABLET` |
 | `core/ui/src/main/kotlin/.../core/ui/LocalizationUtils.kt` | `getAppLocale(null)` → `Locale.forLanguageTag(Language.getSystemLanguage().code)` |
 | `core/ui/src/main/res/values/strings.xml` | Контент заменяется английским из `values-en`; `lang_*` для всех 8 языков в виде эндонимов с `translatable="false"` (предложения 6 и 7) |
 | `core/ui/src/main/res/values-en/strings.xml`, `values-ru/strings.xml`, `values-uk/strings.xml` | Удаляются строки `lang_en/ru/uk` (только если принято предложение 7) |
-| `core/data/src/main/kotlin/.../repository/LocalWordRepository.kt` | Ветки `DE/FR/ES/IT/PL` в двух `when` (`:337-341`, `:355-359`). Существующие списки не трогаем |
+| `core/data/src/main/kotlin/.../repository/LocalWordRepository.kt` | Предложение 5: Kotlin-списки удаляются, конструктор получает `@ApplicationContext Context` и `DispatcherProvider`, загрузка `assets/words/{code}.json` с кэшем. Сигнатуры `getRandomWord` и `getHint` и фильтр длины 5 не меняются. `WordEntry` остаётся в этом файле |
+| `core/data/build.gradle.kts` | Плагин `org.jetbrains.kotlin.plugin.serialization`, `implementation(libs.kotlinx.serialization.json)` (предложение 5) |
+| `gradle/libs.versions.toml` | Одна новая строка `kotlinx-serialization-json` с существующим `version.ref = "kotlinxSerialization"` (предложение 5, нужно согласие). Версии не меняются |
+| `feature/game/src/main/kotlin/.../feature/game/GameScreen.kt` | `BoxWithConstraints` вокруг игровой колонки, расчёт `keyHeight` по `maxHeight` и `language.keyboardRows.size`, передача в `Keyboard` (предложение 10). Превью `GameScreen` для PL и DE на `widthDp = 320, heightDp = 640`, плюс `Devices.FOLDABLE` и `Devices.TABLET` |
 | `feature/settings/impl/src/main/kotlin/.../presentation/SettingsScreen.kt` | Два `when` (`:242-246`, `:543-548`) заменяются вызовом одной приватной `@StringRes fun languageNameRes(language: Language): Int` с исчерпывающим `when` по 8 языкам; `Modifier.verticalScroll(rememberScrollState())` на колонке (`:145-152`) (предложение 8) |
 | `app/build.gradle.kts` | `localeFilters += listOf("en", "ru", "uk", "de", "fr", "es", "it", "pl")` (`:24`) |
 | `app/src/main/res/xml/locales_config.xml` | `<locale android:name="de|fr|es|it|pl"/>` |
 | `feature/game/src/test/kotlin/.../GameViewModelTest.kt` | Новый кейс: смена `languageFlow` с EN на DE перезапускает партию с немецким словом (по образцу теста EN → RU, `:117-142`) |
 | `feature/settings/impl/src/test/kotlin/.../SettingsViewModelTest.kt` | Кейс: `OnLanguageChange(Language.PL)` вызывает `updateLanguage(Language.PL)` |
 
-Не меняются: `WordRepository`, `GameEngine`, `ValidateWordUseCase`, `UserPreferencesRepositoryImpl`, `GameViewModel`, `NotificationHelper`, `DailyReminderWorker`, `MainActivity`, `AndroidManifest.xml`, версии в `libs.versions.toml`.
+Не меняются: `WordRepository`, `GameEngine`, `ValidateWordUseCase`, `UserPreferencesRepositoryImpl`, `GameViewModel`, `NotificationHelper`, `DailyReminderWorker`, `MainActivity`, `AndroidManifest.xml` (в том числе никаких `configChanges` и `screenOrientation`), версии в `libs.versions.toml`.
 
 ## Порядок реализации и зависимости
 
-1. **`core:model`**: enum, `keyboardRows`, `getSystemLanguage`, зависимость junit, `LanguageTest`. После этого компилятор покажет все исчерпывающие `when` (`LocalWordRepository`, `SettingsScreen`, `Keyboard`), и шаги 2–4 обязательны, чтобы сборка прошла.
-2. **`core:ui` код**: `Keyboard.kt` на `keyboardRows`, `LocalizationUtils.getAppLocale`.
-3. **`core:ui` ресурсы**: английский `values`, эндонимы, пять новых `values-xx`. Проверка полноты: 71 ключ в каждом файле (без `lang_*`, если они вынесены).
-4. **`core:data`**: пять файлов словарей, ветки в `LocalWordRepository`, `LocalWordRepositoryTest`. Тест проверяет словари на соответствие раскладкам из шага 1, поэтому ошибки предложения 2 ловятся здесь.
-5. **`feature:settings`**: `languageNameRes`, прокрутка, тест ViewModel.
-6. **`feature:game`**: тест смены языка.
-7. **`app`**: `localeFilters`, `locales_config.xml`. Без этого шага ресурсы `values-de` и других вырежутся из сборки.
-8. **Проверка**: `./gradlew test`, `./gradlew ktlintCheck`, `./gradlew :core:ui:lintDebug` (MissingTranslation, ExtraTranslation), сборка `:app:assembleDebug`. Вручную на эмуляторе 320×640 dp: настройки, онбординг и игра на DE и PL.
+1. **`core:model`**: enum, `keyboardRows`, `getSystemLanguage`, зависимость junit, `LanguageTest`. После этого компилятор покажет все исчерпывающие `when` (`LocalWordRepository`, `SettingsScreen`, `Keyboard`), и шаги 2–5 обязательны, чтобы сборка прошла.
+2. **`core:ui` код**: `Keyboard.kt` на `keyboardRows`, параметр `keyHeight`, отступы для узких окон, `widthIn(max)`; `LocalizationUtils.getAppLocale`.
+3. **Адаптивная клавиатура и игровой экран (предложение 10).** Перед началом загрузить skill `adaptive`, для эмулятора skill `android-cli`.
+   - Реализация: расчёт `keyHeight` в `GameScreen` через `BoxWithConstraints`, превью PL и DE на 320×640 dp, `Devices.FOLDABLE`, `Devices.TABLET`.
+   - Проверка через `android` CLI: собрать и установить debug APK на эмулятор, включить DE и PL в настройках, снять скриншоты игрового экрана (с подсказкой и без) и экрана настроек с раскрытым списком языков. Размер 320×640 dp задать на телефонном AVD через `adb shell wm size 640x1280` и `adb shell wm density 320`, в конце вернуть `wm size reset` и `wm density reset`. Дополнительно: AVD foldable (сложен и разложен), планшет в landscape, телефон 360×800 dp. Через UI-дамп (layout inspection) снять bounds клавиш и клеток поля для числовой проверки критериев.
+   - Подбор коэффициента и границ `keyHeight` по скриншотам, пока все критерии ниже не выполнены. Скриншоты до и после приложить к отчёту dev-фазы (`docs/plans/expand-eu-languages/screenshots/`).
+   - **Критерии приёмки:**
+     - Все 8 языков (EN, RU, UK, DE, FR, ES, IT, PL) проходят проверку на каждом размере ниже; PL и DE самые тесные, но не единственные.
+     - 320×640 dp, портрет, все 8 языков: все 6 рядов поля видны целиком, клетка не меньше 28 dp; клавиатура видна целиком над navigation bar и ничем не перекрыта; высота клавиши не меньше 40 dp; ширина буквенной клавиши DE не меньше 24 dp; подписи ENTER (`ENTRÉE`, `ENVIAR`) и все буквы, включая Ą, Ę, Ż, Ü, не обрезаны; подсказка в две строки не выталкивает поле.
+     - 360×800 dp и выше: EN, RU и UK выглядят как сейчас (клавиши 56 dp), визуальных регрессий нет.
+     - Foldable в сложенном и разложенном виде, планшет: клавиатура не шире 600 dp и центрирована, поле и клавиатура не перекрываются, клетки поля не больше 64 dp (как сейчас). При fold/unfold и повороте партия, введённые буквы и прокрутка настроек сохраняются.
+     - Телефон в landscape проверяется только на отсутствие падений и перекрытий. Если поле там не помещается, это фиксируется как находка: двухпанельная раскладка (поле слева, клавиатура справа) в эту фичу не входит.
+4. **`core:ui` ресурсы**: английский `values`, эндонимы, пять новых `values-xx`. Проверка полноты: 71 ключ в каждом файле (без `lang_*`, если они вынесены).
+5. **`core:data`**: каталог `libs.versions.toml` и `build.gradle.kts`, `WordDictionaryDto.kt`, перенос EN, RU, UK в JSON, пять новых словарей, переработка `LocalWordRepository`, `WordDictionaryTest`. Тест проверяет словари на соответствие раскладкам из шага 1, поэтому ошибки предложения 2 ловятся здесь.
+6. **`feature:settings`**: `languageNameRes`, прокрутка, тест ViewModel.
+7. **`feature:game`**: тест смены языка.
+8. **`app`**: `localeFilters`, `locales_config.xml`. Без этого шага ресурсы `values-de` и других вырежутся из сборки.
+9. **Проверка**: `./gradlew test`, `./gradlew ktlintCheck`, `./gradlew :core:ui:lintDebug` (MissingTranslation, ExtraTranslation), сборка `:app:assembleDebug`. Повторный прогон скриншотов из шага 3 на финальной сборке: онбординг, игра и настройки на DE и PL при 320×640 dp и на foldable.
+
+## Release checklist (не код, перед выпуском в ЕС)
+
+- **CMP/UMP для EEA, UK и CH** (предложение 9): интеграция Google UMP или другого сертифицированного CMP с IAB TCF и настройка сообщения в AdMob. Без этого персонализированная реклама в этих регионах не показывается. Отдельная задача, решается на подготовке релиза.
+- Проверка словарей и переводов носителем для DE, FR, ES, IT, PL (предложение 3).
+- Локализация листинга Google Play и политики конфиденциальности, статус трейдера по DSA (Play Console).
+
+## Future work (не входит в эту фичу)
+
+- **Режим изучения языка.** Отдельная настройка «родной язык» и показ перевода подсказки или слова на родной язык. Опирается на поле `translations` в JSON-словаре (предложение 5) и разделение языка интерфейса и языка словаря (бывшая альтернатива 1c). Потребует нового метода репозитория или расширения `getHint`, миграции DataStore и UI настроек.
+- **Слова длиннее 5 букв.** Формат JSON уже допускает любую длину. Понадобятся: параметр длины в репозитории вместо фильтра `== 5`, `ValidateWordUseCase` (`word.length == 5`), размер поля в `GameViewModel`, демо онбординга. `WordGrid` уже считает размер клетки по длине слова (`GameScreen.kt:345-354`). На 320 dp у 7-буквенного слова клетка будет около 40 dp, это проверить.
+- PT и NL следующей волной по тому же чек-листу.
 
 ## Convention skills
 
-(none)
+- `adaptive` — шаг 3: превью по форм-факторам, сохранение состояния при fold/unfold и повороте, запрет `configChanges`.
+- `android-cli` — шаги 3 и 9: эмулятор, установка APK, скриншоты, UI-дамп.
 
 ## Contract for frontend
 
@@ -150,14 +201,17 @@ No frontend contract
 
 ## Risks and edge cases
 
-- **Качество контента — главный риск.** Черновики словарей и переводов от dev-фазы нельзя выпускать без проверки носителем: опечатки, редкие слова, двусмысленные подсказки, неуместная для рейтинга G лексика. Это блокер релиза, а не мержа.
-- **Высота клавиатуры PL (4 ряда)** добавляет около 64 dp. На экране 640 dp игровое поле может сжаться или обрезаться. Нужна ручная проверка. Если не помещается, запасной вариант: убрать из PL раскладки Q, V, X (в польских словах их нет) и распределить польские буквы по трём рядам.
-- **Ширина рядов DE (11 клавиш)** на 320 dp: клавиша около 25 dp. Кликабельно, но тесно. Проверяется превью.
+- **Качество контента — главный риск.** Черновики словарей и переводов от dev-фазы нельзя выпускать без проверки носителем: опечатки, редкие слова, двусмысленные подсказки, неуместная для рейтинга G лексика. Это блокер релиза, а не мержа. Пользователь организует проверку носителем сам.
+- **Подбор `keyHeight`**: коэффициент 0.4 и границы 40–56 dp это стартовые значения. Если клетки поля на 320×640 при PL окажутся меньше 28 dp, следующий рычаг — уменьшить вертикальный отступ между рядами клавиатуры с 8 до 6 dp на компактной высоте. Если и этого мало, вернуться к альтернативе 10a.
+- **Небольшие экраны для всех языков (решение пользователя)**: клавиатура должна адаптироваться под все языки, включая EN, RU и UK, и все размеры окна. Регрессий для текущих пользователей быть не должно: проверка критериев приёмки шага 3 идёт для каждого из 8 языков, а не только для PL и DE. Если на каком-то размере клавиши EN, RU или UK приходится делать ниже, чем сейчас, это фиксируется скриншотом «до/после» и согласуется отдельно.
+- **Перенос EN, RU, UK в JSON (предложение 5)**: риск потерять или исказить запись. Пользователь проверит перенос сам при ревью. Тест сверяет количество записей, а диф JSON при ревью нужно просмотреть целиком. Чтение assets асинхронное: первый вызов `getRandomWord` после холодного старта занимает несколько миллисекунд на `io`, `GameViewModel` уже показывает `isLoading`.
+- **Новая зависимость `kotlinx-serialization-json`**: версия та же, что у уже подключённого `kotlinx-serialization-core`. При выборе альтернативы 5a зависимость не нужна.
 - **ß и `uppercase()`**: тест `word == word.uppercase()` и длина 5 гарантируют, что такие слова в словарь не попадут.
 - **Смена `values/` на английский** меняет fallback для систем вне списка: `be`, `kk` и другие локали СНГ раньше получали русские уведомления, теперь получат английские. Внутри приложения они и так видели английский (`getAppLocale` → EN).
 - **Пропущенный ключ в `values-xx`** теперь падает в английский, а не в русский. Это всё равно проверяется через lint `MissingTranslation`.
 - **Даунгрейд версии**: код `de` в DataStore у старой сборки превратится в EN (`Language.kt:10`). Это безопасно. В `SavedStateHandle` при восстановлении `valueOf("DE")` в старой версии поймается `catch` → EN (`GameViewModel.kt:112-116`).
 - **Per-app locale из системных настроек и язык в DataStore не синхронизированы** (`AndroidManifest.xml:35-42`, `MainActivity.kt:138-149`). Это существующее поведение. Пять новых языков в `locales_config` делают его заметнее, но в scope оно не входит. Отметить для QA.
-- **Размер APK**: language split выключен (`app/build.gradle.kts:27-31`), около 500 записей словарей и 5 наборов строк войдут в каждую установку. Это десятки КБ, приемлемо.
+- **Телефон в landscape**: поле с 6 рядами и клавиатура не помещаются по высоте и сейчас. Фича это не ухудшает, но и не чинит (см. критерии шага 3).
+- **Размер APK**: language split выключен (`app/build.gradle.kts:27-31`), около 800 записей словарей и 5 наборов строк войдут в каждую установку. Это десятки КБ, приемлемо.
 - **Прокрутка настроек**: `AnimatedVisibility` со списком языков внутри `verticalScroll` проверить вручную на плавность и на то, что раскрытый список виден целиком.
 - **Turkish-like `uppercase`**: Kotlin `String.uppercase()` использует `Locale.ROOT`, для DE, FR, ES, IT, PL проблемы нет.
