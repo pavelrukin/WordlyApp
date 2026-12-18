@@ -7,6 +7,11 @@
     <string name="word_length">Lunghezza della parola</string>
     <string name="word_length_description">Lettere per parola. Cambiandola inizia una nuova partita.</string>
     <string name="word_length_value">%1$d lettere</string>
+    <string name="native_language">Lingua madre</string>
+    <string name="native_language_description">Tradurre la definizione della parola con un tocco</string>
+    <string name="native_language_off">Disattivato</string>
+    <string name="cd_show_translation">Mostra traduzione</string>
+    <string name="cd_show_original">Mostra originale</string>
     <string name="vibration">Vibrazione</string>
     <string name="vibration_description">Feedback tattile alla pressione dei tasti</string>
     <string name="repeat_tutorial">Ripeti il tutorial</string>

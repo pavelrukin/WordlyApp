@@ -116,8 +116,126 @@ class WordDictionaryTest {
         assertEquals(listOf(WordEntry("WORTE", "h")), parseWordDictionary(json))
     }
 
+    @Test
+    fun `translation keys are supported languages other than the dictionary's own`() {
+        val codes = Language.entries.map { it.code }.toSet()
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                entry.translations.keys.forEach { key ->
+                    assertTrue("${language.code}: ${entry.word} has unsupported translation key '$key'", key in codes)
+                    assertTrue(
+                        "${language.code}: ${entry.word} translates into its own language",
+                        key != language.code,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `every entry has translations for all wave 1 targets`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                WAVE_1_TARGETS.filter { it != language }.forEach { target ->
+                    assertTrue(
+                        "${language.code}: ${entry.word} has no ${target.code} translation",
+                        entry.translations.containsKey(target.code),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `translations are not blank`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                entry.translations.forEach { (target, value) ->
+                    assertTrue("${language.code}: ${entry.word} has a blank $target translation", value.isNotBlank())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `translations are at most 60 characters`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                entry.translations.forEach { (target, value) ->
+                    assertTrue(
+                        "${language.code}: ${entry.word} $target translation has ${value.length} characters " +
+                            "(max $MAX_HINT_LENGTH): $value",
+                        value.length <= MAX_HINT_LENGTH,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `translations do not contain the word`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                entry.translations.forEach { (target, value) ->
+                    assertFalse(
+                        "${language.code}: ${entry.word} $target translation contains the word: $value",
+                        value.contains(entry.word, ignoreCase = true),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `translations are trimmed single line text`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                entry.translations.forEach { (target, value) ->
+                    assertEquals(
+                        "${language.code}: ${entry.word} $target translation is not trimmed",
+                        value.trim(),
+                        value,
+                    )
+                    assertTrue(
+                        "${language.code}: ${entry.word} $target translation has a control character: $value",
+                        value.none { it.isISOControl() },
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a translation is not a copy of the original hint outside the Russian Ukrainian pair`() {
+        // Russian and Ukrainian can legitimately share a short phrase (for example "Дикий кабан").
+        val cyrillicPair = setOf(Language.RU.code, Language.UK.code)
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                entry.translations.filterKeys { setOf(language.code, it) != cyrillicPair }.forEach { (target, value) ->
+                    assertFalse(
+                        "${language.code}: ${entry.word} $target translation equals the original hint: $value",
+                        value.trim().equals(entry.hint.trim(), ignoreCase = true),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `parser maps translations`() {
+        val json =
+            """{ "version": 1, "language": "de", "words": [ """ +
+                """{ "word": "WORTE", "hint": "h", "translations": { "en": "x", "xx": "y" } } ] }"""
+
+        assertEquals(
+            listOf(WordEntry("WORTE", "h", mapOf("en" to "x", "xx" to "y"))),
+            parseWordDictionary(json),
+        )
+    }
+
     private companion object {
         const val MIN_WORDS_PER_LENGTH = 100
         const val MAX_HINT_LENGTH = 60
+        val WAVE_1_TARGETS = listOf(Language.EN, Language.RU, Language.UK)
     }
 }

@@ -7,6 +7,11 @@
     <string name="word_length">Wortlänge</string>
     <string name="word_length_description">Buchstaben pro Wort. Eine Änderung startet ein neues Spiel.</string>
     <string name="word_length_value">%1$d Buchstaben</string>
+    <string name="native_language">Muttersprache</string>
+    <string name="native_language_description">Wortdefinition per Tippen übersetzen</string>
+    <string name="native_language_off">Aus</string>
+    <string name="cd_show_translation">Übersetzung anzeigen</string>
+    <string name="cd_show_original">Original anzeigen</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_description">Haptisches Feedback beim Tippen</string>
     <string name="repeat_tutorial">Anleitung wiederholen</string>

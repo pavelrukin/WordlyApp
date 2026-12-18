@@ -92,4 +92,88 @@ class LocalWordRepositoryTest {
             assertEquals("hint BALANCE", repository.getHint("BALANCE", Language.EN))
             assertNull(repository.getHint("MISSING", Language.EN))
         }
+
+    private val translatedJson =
+        """{ "version": 1, "language": "en", "words": [
+            { "word": "APPLE", "hint": "h", "translations": { "ru": "яблоко", "uk": "  " } },
+            { "word": "CRANE", "hint": "h" }
+        ] }"""
+
+    @Test
+    fun `translation lookup returns the text for the target language`() =
+        runTest {
+            val repository = repository(translatedJson)
+
+            assertEquals("яблоко", repository.getHintTranslation("APPLE", Language.EN, Language.RU))
+        }
+
+    @Test
+    fun `translation lookup returns null for a missing key`() =
+        runTest {
+            val repository = repository(translatedJson)
+
+            assertNull(repository.getHintTranslation("APPLE", Language.EN, Language.PL))
+        }
+
+    @Test
+    fun `translation lookup returns null for a blank value`() =
+        runTest {
+            val repository = repository(translatedJson)
+
+            assertNull(repository.getHintTranslation("APPLE", Language.EN, Language.UK))
+        }
+
+    @Test
+    fun `translation lookup returns null for an entry without translations`() =
+        runTest {
+            val repository = repository(translatedJson)
+
+            assertNull(repository.getHintTranslation("CRANE", Language.EN, Language.RU))
+        }
+
+    @Test
+    fun `translation lookup returns null when the target is the dictionary language`() =
+        runTest {
+            val repository = repository(translatedJson)
+
+            assertNull(repository.getHintTranslation("APPLE", Language.EN, Language.EN))
+        }
+
+    @Test
+    fun `translation lookup returns null without throwing when the dictionary file is missing`() =
+        runTest {
+            val repository = repository(null)
+
+            assertNull(repository.getHintTranslation("APPLE", Language.DE, Language.RU))
+        }
+
+    @Test
+    fun `translation lookup returns null without throwing for a corrupt dictionary file`() =
+        runTest {
+            val repository = repository("{ not json")
+
+            assertNull(repository.getHintTranslation("APPLE", Language.EN, Language.RU))
+        }
+
+    @Test
+    fun `translation lookup ignores a stray key for the dictionary's own language`() =
+        runTest {
+            val repository =
+                repository(
+                    """{ "version": 1, "language": "en", "words": [
+                        { "word": "APPLE", "hint": "h", "translations": { "en": "stray", "ru": "яблоко" } }
+                    ] }""",
+                )
+
+            assertNull(repository.getHintTranslation("APPLE", Language.EN, Language.EN))
+            assertEquals("яблоко", repository.getHintTranslation("APPLE", Language.EN, Language.RU))
+        }
+
+    @Test
+    fun `translation lookup returns null for an unknown word`() =
+        runTest {
+            val repository = repository(translatedJson)
+
+            assertNull(repository.getHintTranslation("MISSING", Language.EN, Language.RU))
+        }
 }

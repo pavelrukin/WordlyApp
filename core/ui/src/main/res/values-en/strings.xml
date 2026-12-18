@@ -7,6 +7,11 @@
     <string name="word_length">Word length</string>
     <string name="word_length_description">Letters per word. Changing it starts a new game.</string>
     <string name="word_length_value">%1$d letters</string>
+    <string name="native_language">Native language</string>
+    <string name="native_language_description">Translate the word definition with a tap</string>
+    <string name="native_language_off">Off</string>
+    <string name="cd_show_translation">Show translation</string>
+    <string name="cd_show_original">Show original</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_description">Haptic feedback on key press</string>
     <string name="repeat_tutorial">Repeat Tutorial</string>

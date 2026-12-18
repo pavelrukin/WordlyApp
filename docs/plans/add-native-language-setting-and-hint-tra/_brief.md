@@ -1,0 +1,3 @@
+Add native language setting and hint translations: separate native-language setting (8 languages or Off, defaults to system language), tap on the definition card toggles original and translation, first wave of translations for RU, UK and EN stored in the dictionary entries (translations field, version stays 1) — see docs/plans/word-length-learning-mode/ step C
+
+Context: step C of docs/plans/word-length-learning-mode/ (01-business-analysis.md, 02-development-plan.md). Steps A (background and animations, PR 18) and B (word length 5-7 and 6/7-letter dictionaries, PR 19) are merged into main. This run is step C only.

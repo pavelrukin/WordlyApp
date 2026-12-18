@@ -8,6 +8,7 @@ import com.rukinpavel.wordlyapp.core.domain.repository.AppPreferencesRepository
 import com.rukinpavel.wordlyapp.core.domain.repository.WordRepository
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.NativeLanguage
 import com.rukinpavel.wordlyapp.core.model.WordLength
 import com.rukinpavel.wordlyapp.core.ui.R as CoreUiR
 import com.rukinpavel.wordlyapp.feature.game.domain.usecase.ValidateWordUseCase
@@ -17,6 +18,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -26,6 +28,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -48,6 +52,7 @@ class GameViewModelTest {
         every { appPreferencesRepository.language } returns flowOf(Language.EN)
         every { appPreferencesRepository.vibrationEnabled } returns flowOf(true)
         every { appPreferencesRepository.wordLength } returns flowOf(5)
+        every { appPreferencesRepository.nativeLanguage } returns flowOf(NativeLanguage.Off)
         every { appPreferencesRepository.hintCount } returns flowOf(5)
         every { appPreferencesRepository.isPremium } returns flowOf(false)
         coEvery { wordRepository.getRandomWord(any(), any()) } returns "APPLE"
@@ -604,6 +609,468 @@ class GameViewModelTest {
             viewModel.onEvent(GameUiEvent.OnHintClick)
             assertEquals(1, viewModel.uiState.value.revealedHints.size)
         }
+
+    @Test
+    fun `hint translation is loaded for a selected native language and starts hidden`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("Подсказка", state.hintTranslation)
+            assertTrue(state.canTranslate)
+            assertFalse(state.showTranslation)
+            assertEquals("Hinweis", state.displayedHint)
+        }
+
+    @Test
+    fun `translation is not requested when native language is off or equals the dictionary`() =
+        runTest {
+            val offViewModel = createRealViewModel(SavedStateHandle())
+            testDispatcher.scheduler.advanceUntilIdle()
+            offViewModel.onEvent(GameUiEvent.OnHintCardClick)
+
+            every { appPreferencesRepository.nativeLanguage } returns flowOf(NativeLanguage.Selected(Language.EN))
+            val sameViewModel = createRealViewModel(SavedStateHandle())
+            testDispatcher.scheduler.advanceUntilIdle()
+            sameViewModel.onEvent(GameUiEvent.OnHintCardClick)
+
+            coVerify(exactly = 0) { wordRepository.getHintTranslation(any(), any(), any()) }
+            assertFalse(offViewModel.uiState.value.showTranslation)
+            assertFalse(sameViewModel.uiState.value.showTranslation)
+            assertFalse(sameViewModel.uiState.value.canTranslate)
+        }
+
+    @Test
+    fun `tapping the hint card toggles the translation without spending a hint`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            val hintsBefore = viewModel.uiState.value.revealedHints
+
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+            assertTrue(viewModel.uiState.value.showTranslation)
+            assertEquals("Подсказка", viewModel.uiState.value.displayedHint)
+
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertEquals("Hinweis", viewModel.uiState.value.displayedHint)
+
+            assertEquals(hintsBefore, viewModel.uiState.value.revealedHints)
+            assertFalse(viewModel.uiState.value.showAdDialog)
+            coVerify(exactly = 0) { appPreferencesRepository.updateHintCount(any()) }
+        }
+
+    @Test
+    fun `a new game shows the original hint again with the translation of the new word`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            coEvery { wordRepository.getRandomWord(Language.DE, 5) } returnsMany listOf("WORTE", "BLUME")
+            coEvery { wordRepository.getHint("BLUME", Language.DE) } returns "Blume-Hinweis"
+            coEvery { wordRepository.getHintTranslation("BLUME", Language.DE, Language.RU) } returns "Цветок"
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+            assertTrue(viewModel.uiState.value.showTranslation)
+
+            viewModel.onEvent(GameUiEvent.OnPlayAgainClick)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("BLUME", state.targetWord)
+            assertFalse(state.showTranslation)
+            assertEquals("Цветок", state.hintTranslation)
+            assertEquals("Blume-Hinweis", state.displayedHint)
+        }
+
+    @Test
+    fun `changing the native language mid game re-reads the translation without restarting`() =
+        runTest {
+            val nativeFlow = MutableStateFlow<NativeLanguage>(NativeLanguage.Selected(Language.RU))
+            stubGerman(NativeLanguage.Off)
+            every { appPreferencesRepository.nativeLanguage } returns nativeFlow
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.EN) } returns "Hint"
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.PL) } returns null
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+            assertTrue(viewModel.uiState.value.showTranslation)
+
+            nativeFlow.value = NativeLanguage.Selected(Language.EN)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("Hint", viewModel.uiState.value.hintTranslation)
+            assertTrue(viewModel.uiState.value.showTranslation)
+
+            nativeFlow.value = NativeLanguage.Selected(Language.PL)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.hintTranslation)
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertEquals("Hinweis", viewModel.uiState.value.displayedHint)
+            coVerify(exactly = 1) { wordRepository.getRandomWord(any(), any()) }
+        }
+
+    @Test
+    fun `switching the native language off hides the card affordance and keeps the game`() =
+        runTest {
+            val nativeFlow = MutableStateFlow<NativeLanguage>(NativeLanguage.Selected(Language.RU))
+            stubGerman(NativeLanguage.Off)
+            every { appPreferencesRepository.nativeLanguage } returns nativeFlow
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+
+            nativeFlow.value = NativeLanguage.Off
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.canTranslate)
+            assertFalse(state.showTranslation)
+            assertEquals("WORTE", state.targetWord)
+            coVerify(exactly = 1) { wordRepository.getRandomWord(any(), any()) }
+        }
+
+    @Test
+    fun `restored game reloads its word hint`() =
+        runTest {
+            coEvery { wordRepository.getHint("CRANE", Language.EN) } returns "A tall bird"
+            val handle = SavedStateHandle(mapOf("target_word" to "CRANE", "language" to "EN"))
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("A tall bird", viewModel.uiState.value.wordHint)
+            coVerify(exactly = 1) { wordRepository.getHint("CRANE", Language.EN) }
+        }
+
+    @Test
+    fun `restored game keeps the shown translation when the native language still has one`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            val handle = SavedStateHandle(
+                mapOf("target_word" to "WORTE", "language" to "DE", "show_translation" to true),
+            )
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.showTranslation)
+            assertEquals("Подсказка", viewModel.uiState.value.displayedHint)
+        }
+
+    @Test
+    fun `restored game drops the shown translation when the native language is off`() =
+        runTest {
+            stubGerman(NativeLanguage.Off)
+            val handle = SavedStateHandle(
+                mapOf("target_word" to "WORTE", "language" to "DE", "show_translation" to true),
+            )
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertEquals("Hinweis", viewModel.uiState.value.displayedHint)
+        }
+
+    @Test
+    fun `restored game without the saved flag shows the original`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            val handle = SavedStateHandle(mapOf("target_word" to "WORTE", "language" to "DE"))
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertEquals("Подсказка", viewModel.uiState.value.hintTranslation)
+        }
+
+    @Test
+    fun `a slow translation of an old native language does not overwrite the latest one`() =
+        runTest {
+            val nativeFlow = MutableStateFlow<NativeLanguage>(NativeLanguage.Selected(Language.RU))
+            stubGerman(NativeLanguage.Off)
+            every { appPreferencesRepository.nativeLanguage } returns nativeFlow
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.RU) } coAnswers {
+                delay(1_000)
+                "slow ru"
+            }
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.UK) } returns "fast uk"
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.runCurrent()
+
+            nativeFlow.value = NativeLanguage.Selected(Language.UK)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("fast uk", viewModel.uiState.value.hintTranslation)
+        }
+
+    @Test
+    fun `a late hint of a restored game does not overwrite the hint of the reset game`() =
+        runTest {
+            every { appPreferencesRepository.wordLength } returns flowOf(6)
+            coEvery { wordRepository.getRandomWord(Language.EN, 6) } returns "BANANA"
+            coEvery { wordRepository.getHint("CRANE", Language.EN) } coAnswers {
+                delay(500)
+                "old hint"
+            }
+            coEvery { wordRepository.getHint("BANANA", Language.EN) } returns "new hint"
+            val handle = SavedStateHandle(mapOf("target_word" to "CRANE", "language" to "EN"))
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("BANANA", viewModel.uiState.value.targetWord)
+            assertEquals("new hint", viewModel.uiState.value.wordHint)
+        }
+
+    @Test
+    fun `a late hint of a restored game is not applied after the dictionary language changed`() =
+        runTest {
+            val languageFlow = MutableStateFlow<Language?>(Language.EN)
+            every { appPreferencesRepository.language } returns languageFlow
+            coEvery { wordRepository.getHint("CRANE", Language.EN) } coAnswers {
+                delay(500)
+                "english hint"
+            }
+            coEvery { wordRepository.getRandomWord(Language.FR, 5) } returns "CRANE"
+            coEvery { wordRepository.getHint("CRANE", Language.FR) } returns "indice francais"
+            val handle = SavedStateHandle(mapOf("target_word" to "CRANE", "language" to "EN"))
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.runCurrent()
+            languageFlow.value = Language.FR
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(Language.FR, viewModel.uiState.value.language)
+            assertEquals("CRANE", viewModel.uiState.value.targetWord)
+            assertEquals("indice francais", viewModel.uiState.value.wordHint)
+        }
+
+    @Test
+    fun `changing the dictionary language while the translation is shown starts with the original`() =
+        runTest {
+            val languageFlow = MutableStateFlow<Language?>(Language.DE)
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            every { appPreferencesRepository.language } returns languageFlow
+            coEvery { wordRepository.getRandomWord(Language.FR, 5) } returns "LIVRE"
+            coEvery { wordRepository.getHint("LIVRE", Language.FR) } returns "Un objet à lire"
+            coEvery { wordRepository.getHintTranslation("LIVRE", Language.FR, Language.RU) } returns "Книга"
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+            assertTrue(viewModel.uiState.value.showTranslation)
+
+            languageFlow.value = Language.FR
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("LIVRE", state.targetWord)
+            assertFalse(state.showTranslation)
+            assertEquals("Un objet à lire", state.displayedHint)
+        }
+
+    @Test
+    fun `changing the word length while the translation is shown starts with the original`() =
+        runTest {
+            val lengthFlow = MutableStateFlow(5)
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            every { appPreferencesRepository.wordLength } returns lengthFlow
+            coEvery { wordRepository.getRandomWord(Language.DE, 6) } returns "SCHULE"
+            coEvery { wordRepository.getHint("SCHULE", Language.DE) } returns "Lernort"
+            coEvery { wordRepository.getHintTranslation("SCHULE", Language.DE, Language.RU) } returns "Школа"
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+            assertTrue(viewModel.uiState.value.showTranslation)
+
+            lengthFlow.value = 6
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("SCHULE", state.targetWord)
+            assertFalse(state.showTranslation)
+            assertEquals("Lernort", state.displayedHint)
+            assertEquals("Школа", state.hintTranslation)
+        }
+
+    @Test
+    fun `a shown translation is saved and survives process death`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            val handle = SavedStateHandle()
+            val first = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+            first.onEvent(GameUiEvent.OnHintCardClick)
+
+            val restored = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("WORTE", restored.uiState.value.targetWord)
+            assertTrue(restored.uiState.value.showTranslation)
+            assertEquals("Подсказка", restored.uiState.value.displayedHint)
+            coVerify(exactly = 1) { wordRepository.getRandomWord(any(), any()) }
+        }
+
+    @Test
+    fun `a hidden translation stays hidden after process death`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            val handle = SavedStateHandle()
+            val first = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+            first.onEvent(GameUiEvent.OnHintCardClick)
+            first.onEvent(GameUiEvent.OnHintCardClick)
+
+            val restored = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(restored.uiState.value.showTranslation)
+            assertEquals("Hinweis", restored.uiState.value.displayedHint)
+        }
+
+    @Test
+    fun `tapping the card does nothing when the pair has no translation and raises no error`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.PL))
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.PL) } returns null
+            val viewModel = createRealViewModel()
+
+            viewModel.sideEffect.test {
+                testDispatcher.scheduler.advanceUntilIdle()
+                viewModel.onEvent(GameUiEvent.OnHintCardClick)
+                testDispatcher.scheduler.advanceUntilIdle()
+
+                expectNoEvents()
+            }
+            val state = viewModel.uiState.value
+            assertNull(state.hintTranslation)
+            assertFalse(state.canTranslate)
+            assertFalse(state.showTranslation)
+            assertEquals("Hinweis", state.displayedHint)
+        }
+
+    @Test
+    fun `a blank translation never makes the card tappable`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.RU) } returns "  "
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+
+            assertFalse(viewModel.uiState.value.canTranslate)
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertEquals("Hinweis", viewModel.uiState.value.displayedHint)
+        }
+
+    @Test
+    fun `a translation without an original hint does not make the card tappable`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            coEvery { wordRepository.getHint("WORTE", Language.DE) } returns null
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+
+            assertFalse(viewModel.uiState.value.canTranslate)
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertNull(viewModel.uiState.value.displayedHint)
+        }
+
+    @Test
+    fun `restored game drops the shown flag when the stored translation no longer exists`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.PL))
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.PL) } returns null
+            val handle = SavedStateHandle(
+                mapOf("target_word" to "WORTE", "language" to "DE", "show_translation" to true),
+            )
+
+            val viewModel = createRealViewModel(handle)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.showTranslation)
+            assertEquals("Hinweis", viewModel.uiState.value.displayedHint)
+        }
+
+    @Test
+    fun `a slow translation of the previous word does not leak into the next word`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            coEvery { wordRepository.getRandomWord(Language.DE, 5) } returnsMany listOf("WORTE", "BLUME")
+            coEvery { wordRepository.getHint("BLUME", Language.DE) } returns "Blume-Hinweis"
+            coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.RU) } coAnswers {
+                delay(1_000)
+                "old word translation"
+            }
+            coEvery { wordRepository.getHintTranslation("BLUME", Language.DE, Language.RU) } returns "Цветок"
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.runCurrent()
+
+            viewModel.onEvent(GameUiEvent.OnPlayAgainClick)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("BLUME", state.targetWord)
+            assertEquals("Цветок", state.hintTranslation)
+            assertFalse(state.showTranslation)
+        }
+
+    @Test
+    fun `changing the native language keeps the typed guess and the revealed hints`() =
+        runTest {
+            val nativeFlow = MutableStateFlow<NativeLanguage>(NativeLanguage.Off)
+            stubGerman(NativeLanguage.Off)
+            every { appPreferencesRepository.nativeLanguage } returns nativeFlow
+            coEvery { appPreferencesRepository.updateHintCount(any()) } returns Unit
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            typeLetters(viewModel, "ZZ")
+            viewModel.onEvent(GameUiEvent.OnHintClick)
+            val before = viewModel.uiState.value
+
+            nativeFlow.value = NativeLanguage.Selected(Language.RU)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val after = viewModel.uiState.value
+            assertEquals(before.currentGuess, after.currentGuess)
+            assertEquals(before.revealedHints, after.revealedHints)
+            assertEquals(before.board, after.board)
+            assertTrue(after.canTranslate)
+            assertFalse(after.showTranslation)
+        }
+
+    @Test
+    fun `the card can still be toggled after the game is won`() =
+        runTest {
+            stubGerman(NativeLanguage.Selected(Language.RU))
+            val viewModel = createRealViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            typeLetters(viewModel, "WORTE")
+            viewModel.onEvent(GameUiEvent.OnEnterClick)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(GameStatus.WON, viewModel.uiState.value.gameStatus)
+
+            viewModel.onEvent(GameUiEvent.OnHintCardClick)
+
+            assertTrue(viewModel.uiState.value.showTranslation)
+        }
+
+    private fun stubGerman(native: NativeLanguage) {
+        every { appPreferencesRepository.language } returns flowOf(Language.DE)
+        every { appPreferencesRepository.nativeLanguage } returns flowOf(native)
+        coEvery { wordRepository.getRandomWord(Language.DE, 5) } returns "WORTE"
+        coEvery { wordRepository.getHint("WORTE", Language.DE) } returns "Hinweis"
+        coEvery { wordRepository.getHintTranslation("WORTE", Language.DE, Language.RU) } returns "Подсказка"
+    }
 
     private fun createRealViewModel(handle: SavedStateHandle = savedStateHandle): GameViewModel =
         GameViewModel(

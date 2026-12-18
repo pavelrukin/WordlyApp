@@ -65,6 +65,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rukinpavel.wordlyapp.core.model.Language
+import com.rukinpavel.wordlyapp.core.model.NativeLanguage
 import com.rukinpavel.wordlyapp.core.model.SubscriptionOption
 import com.rukinpavel.wordlyapp.core.model.SubscriptionType
 import com.rukinpavel.wordlyapp.core.model.WordLength
@@ -168,6 +169,14 @@ fun SettingsContent(
             }
 
             HorizontalDivider()
+
+            state.nativeLanguage?.let { currentNative ->
+                NativeLanguageSetting(
+                    selected = currentNative,
+                    onChange = { onIntent(SettingsIntent.OnNativeLanguageChange(it)) },
+                )
+                HorizontalDivider()
+            }
 
             WordLengthSetting(
                 selectedLength = state.wordLength,
@@ -286,6 +295,76 @@ private fun LanguageSetting(
                             onLanguageChange(language)
                         }
                     },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeLanguageSetting(
+    selected: NativeLanguage,
+    onChange: (NativeLanguage) -> Unit,
+) {
+    var isExpanded by remember { mutableStateOf(false) }
+    val selectedNameRes =
+        when (selected) {
+            NativeLanguage.Off -> CoreUiR.string.native_language_off
+            is NativeLanguage.Selected -> languageNameRes(selected.language)
+        }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { isExpanded = !isExpanded }
+            .padding(vertical = 16.dp),
+    ) {
+        Text(
+            text = localizedString(CoreUiR.string.native_language),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = localizedString(CoreUiR.string.native_language_description),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = localizedString(selectedNameRes),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+
+    AnimatedVisibility(
+        visible = isExpanded,
+        enter = expandVertically(animationSpec = tween(400, easing = FastOutSlowInEasing)) + fadeIn(),
+        exit = shrinkVertically(animationSpec = tween(400, easing = FastOutSlowInEasing)) + fadeOut(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val choose = { choice: NativeLanguage ->
+                if (choice != selected) {
+                    isExpanded = false
+                    onChange(choice)
+                }
+            }
+            SettingsChoiceItem(
+                label = localizedString(CoreUiR.string.native_language_off),
+                isSelected = selected == NativeLanguage.Off,
+                onClick = { choose(NativeLanguage.Off) },
+            )
+            Language.entries.forEach { language ->
+                val choice = NativeLanguage.Selected(language)
+                SettingsChoiceItem(
+                    label = localizedString(languageNameRes(language)),
+                    isSelected = selected == choice,
+                    onClick = { choose(choice) },
                 )
             }
         }
@@ -607,8 +686,19 @@ fun LanguageItem(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val displayName = localizedString(languageNameRes(language))
+    SettingsChoiceItem(
+        label = localizedString(languageNameRes(language)),
+        isSelected = isSelected,
+        onClick = onClick,
+    )
+}
 
+@Composable
+private fun SettingsChoiceItem(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
     Surface(
         modifier =
         Modifier
@@ -632,7 +722,7 @@ fun LanguageItem(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = displayName,
+                text = label,
                 fontSize = 16.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 color =

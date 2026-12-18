@@ -6,6 +6,11 @@
     <string name="word_length">Довжина слова</string>
     <string name="word_length_description">Кількість літер у слові. Після зміни почнеться нова гра.</string>
     <string name="word_length_value">%1$d літер</string>
+    <string name="native_language">Рідна мова</string>
+    <string name="native_language_description">Переклад визначення слова натисканням</string>
+    <string name="native_language_off">Вимкнено</string>
+    <string name="cd_show_translation">Показати переклад</string>
+    <string name="cd_show_original">Показати оригінал</string>
     <string name="vibration">Вібрація</string>
     <string name="vibration_description">Тактильний відгук при натисканні клавіш</string>
     <string name="repeat_tutorial">Повторити навчання</string>

@@ -36,6 +36,11 @@ class SettingsViewModel @Inject constructor(
                 _state.update { it.copy(language = resolvedLanguage) }
             }.launchIn(viewModelScope)
 
+        appPreferencesRepository.nativeLanguage
+            .onEach { nativeLanguage ->
+                _state.update { it.copy(nativeLanguage = nativeLanguage) }
+            }.launchIn(viewModelScope)
+
         appPreferencesRepository.wordLength
             .onEach { length ->
                 _state.update { it.copy(wordLength = length) }
@@ -67,6 +72,11 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.OnLanguageChange -> {
                 viewModelScope.launch {
                     appPreferencesRepository.updateLanguage(intent.language)
+                }
+            }
+            is SettingsIntent.OnNativeLanguageChange -> {
+                viewModelScope.launch {
+                    appPreferencesRepository.updateNativeLanguage(intent.nativeLanguage)
                 }
             }
             is SettingsIntent.OnWordLengthChange -> {
