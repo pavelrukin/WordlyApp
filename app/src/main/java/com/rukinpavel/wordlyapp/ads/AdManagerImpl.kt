@@ -6,9 +6,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.Log
-import com.google.android.gms.ads.AgeRestrictedTreatment
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AgeRestrictedTreatment
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -85,7 +85,7 @@ class AdManagerImpl @Inject constructor(
                     listOf(
                         AdRequest.DEVICE_ID_EMULATOR,
                         "6C495C26EF9C34868949A080DE386002",
-                    )
+                    ),
                 )
             }
 
