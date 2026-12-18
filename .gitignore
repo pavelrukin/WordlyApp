@@ -39,3 +39,16 @@ captures/
 # Agent specific
 /.agent/
 /.artifacts/
+
+# AI assistant config
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Release artifacts and secrets
+*.aab
+*.p12
+*.pem
+keystore.properties
+.env
+service-account*.json
