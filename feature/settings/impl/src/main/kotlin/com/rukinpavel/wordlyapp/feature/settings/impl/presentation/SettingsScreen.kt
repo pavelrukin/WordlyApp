@@ -1,5 +1,6 @@
 package com.rukinpavel.wordlyapp.feature.settings.impl.presentation
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
@@ -18,7 +19,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -147,6 +150,7 @@ fun SettingsContent(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
@@ -239,13 +243,8 @@ private fun LanguageSetting(
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        val currentLanguageName = when (selectedLanguage) {
-            Language.EN -> localizedString(CoreUiR.string.lang_en)
-            Language.RU -> localizedString(CoreUiR.string.lang_ru)
-            Language.UK -> localizedString(CoreUiR.string.lang_uk)
-        }
         Text(
-            text = currentLanguageName,
+            text = localizedString(languageNameRes(selectedLanguage)),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Medium,
@@ -534,18 +533,26 @@ private fun AboutSetting() {
     )
 }
 
+@StringRes
+private fun languageNameRes(language: Language): Int =
+    when (language) {
+        Language.EN -> CoreUiR.string.lang_en
+        Language.RU -> CoreUiR.string.lang_ru
+        Language.UK -> CoreUiR.string.lang_uk
+        Language.DE -> CoreUiR.string.lang_de
+        Language.FR -> CoreUiR.string.lang_fr
+        Language.ES -> CoreUiR.string.lang_es
+        Language.IT -> CoreUiR.string.lang_it
+        Language.PL -> CoreUiR.string.lang_pl
+    }
+
 @Composable
 fun LanguageItem(
     language: Language,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val displayName =
-        when (language) {
-            Language.EN -> localizedString(CoreUiR.string.lang_en)
-            Language.RU -> localizedString(CoreUiR.string.lang_ru)
-            Language.UK -> localizedString(CoreUiR.string.lang_uk)
-        }
+    val displayName = localizedString(languageNameRes(language))
 
     Surface(
         modifier =

@@ -143,4 +143,36 @@ class GameViewModelTest {
                 assertEquals("КНИГА", updatedState.targetWord)
             }
         }
+
+    @Test
+    fun `resets game and loads german word when language changes from EN to DE`() =
+        runTest {
+            val languageFlow = MutableStateFlow<Language?>(Language.EN)
+            every { appPreferencesRepository.language } returns languageFlow
+            coEvery { wordRepository.getRandomWord(Language.EN) } returns "APPLE"
+            coEvery { wordRepository.getRandomWord(Language.DE) } returns "WORTE"
+
+            val viewModel = GameViewModel(
+                savedStateHandle,
+                gameEngine,
+                validateWordUseCase,
+                wordRepository,
+                appPreferencesRepository,
+                adManager,
+            )
+
+            viewModel.uiState.test {
+                testDispatcher.scheduler.advanceUntilIdle()
+                val initialState = expectMostRecentItem()
+                assertEquals(Language.EN, initialState.language)
+                assertEquals("APPLE", initialState.targetWord)
+
+                languageFlow.value = Language.DE
+                testDispatcher.scheduler.advanceUntilIdle()
+
+                val updatedState = expectMostRecentItem()
+                assertEquals(Language.DE, updatedState.language)
+                assertEquals("WORTE", updatedState.targetWord)
+            }
+        }
 }

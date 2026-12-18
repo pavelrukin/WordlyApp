@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities
 import android.util.Log
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AgeRestrictedTreatment
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -75,14 +76,20 @@ class AdManagerImpl @Inject constructor(
 
     init {
         try {
+            val configBuilder = RequestConfiguration.Builder()
+                .setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD)
+                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+
             if (BuildConfig.DEBUG) {
-                val testDeviceIds = listOf(
-                    AdRequest.DEVICE_ID_EMULATOR,
-                    "6C495C26EF9C34868949A080DE386002",
+                configBuilder.setTestDeviceIds(
+                    listOf(
+                        AdRequest.DEVICE_ID_EMULATOR,
+                        "6C495C26EF9C34868949A080DE386002",
+                    ),
                 )
-                val configuration = RequestConfiguration.Builder().setTestDeviceIds(testDeviceIds).build()
-                MobileAds.setRequestConfiguration(configuration)
             }
+
+            MobileAds.setRequestConfiguration(configBuilder.build())
             MobileAds.initialize(application)
         } catch (e: Exception) {
             Log.e("AdManager", "Error initializing MobileAds", e)

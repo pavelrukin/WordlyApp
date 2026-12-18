@@ -9,12 +9,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -33,7 +35,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rukinpavel.wordlyapp.core.model.Language
@@ -49,32 +53,11 @@ fun Keyboard(
     onDeleteClick: () -> Unit,
     onEnterClick: () -> Unit,
     vibrationEnabled: Boolean = true,
+    keyHeight: Dp = 56.dp,
 ) {
     val haptic = LocalHapticFeedback.current
 
-    val rows =
-        when (language) {
-            Language.EN ->
-                listOf(
-                    "QWERTYUIOP".toList(),
-                    "ASDFGHJKL".toList(),
-                    "ZXCVBNM".toList(),
-                )
-
-            Language.RU ->
-                listOf(
-                    "ЙЦУКЕНГШЩЗХЪ".toList(),
-                    "ФЫВАПРОЛДЖЭ".toList(),
-                    "ЯЧСМИТЬБЮ".toList(),
-                )
-
-            Language.UK ->
-                listOf(
-                    "ЙЦУКЕНГШЩЗХЇ".toList(),
-                    "ФІВАПРОЛДЖЄҐ".toList(),
-                    "ЯЧСМИТЬБЮ".toList(),
-                )
-        }
+    val rows = language.keyboardRows.map { it.toList() }
 
     val handleKeyClick: (Char) -> Unit = {
         if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -91,49 +74,62 @@ fun Keyboard(
         onEnterClick()
     }
 
-    Column(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        rows.forEachIndexed { rowIndex, row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-            ) {
-                if (rowIndex == rows.lastIndex) {
-                    KeyItem(
-                        text = localizedString(CoreUiR.string.enter),
-                        onClick = handleEnterClick,
-                        modifier = Modifier.weight(1.5f),
-                    )
-                }
+        val isNarrow = maxWidth < 360.dp
+        val keySpacing = if (isNarrow) 3.dp else 4.dp
+        val outerPadding = if (isNarrow) 4.dp else 8.dp
 
-                row.forEach { char ->
-                    val state = letterStates[char] ?: LetterState.INITIAL
-                    KeyItem(
-                        text = char.toString(),
-                        onClick = { handleKeyClick(char) },
-                        state = state,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+        Column(
+            modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .padding(outerPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            rows.forEachIndexed { rowIndex, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(keySpacing, Alignment.CenterHorizontally),
+                ) {
+                    if (rowIndex == rows.lastIndex) {
+                        KeyItem(
+                            text = localizedString(CoreUiR.string.enter),
+                            onClick = handleEnterClick,
+                            keyHeight = keyHeight,
+                            modifier = Modifier.weight(1.5f),
+                        )
+                    }
 
-                if (rowIndex == rows.lastIndex) {
-                    KeyItem(
-                        icon = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Backspace,
-                                contentDescription = localizedString(CoreUiR.string.cd_delete),
-                                tint = Color.Black,
-                            )
-                        },
-                        onClick = handleDeleteClick,
-                        modifier = Modifier.weight(1.5f),
-                    )
+                    row.forEach { char ->
+                        val state = letterStates[char] ?: LetterState.INITIAL
+                        KeyItem(
+                            text = char.toString(),
+                            onClick = { handleKeyClick(char) },
+                            state = state,
+                            keyHeight = keyHeight,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    if (rowIndex == rows.lastIndex) {
+                        KeyItem(
+                            icon = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Backspace,
+                                    contentDescription = localizedString(CoreUiR.string.cd_delete),
+                                    tint = Color.Black,
+                                )
+                            },
+                            onClick = handleDeleteClick,
+                            keyHeight = keyHeight,
+                            modifier = Modifier.weight(1.5f),
+                        )
+                    }
                 }
             }
         }
@@ -147,6 +143,7 @@ fun KeyItem(
     icon: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
     state: LetterState = LetterState.INITIAL,
+    keyHeight: Dp = 56.dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -177,7 +174,7 @@ fun KeyItem(
     Surface(
         modifier =
         modifier
-            .height(56.dp)
+            .height(keyHeight)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -216,10 +213,29 @@ fun KeyItem(
 @Preview(name = "Small Screen", widthDp = 320, showBackground = true)
 @Composable
 fun KeyboardPreview() {
+    KeyboardPreviewContent(Language.EN)
+}
+
+@Preview(name = "DE Small Screen", widthDp = 320, showBackground = true)
+@Composable
+fun KeyboardGermanSmallPreview() {
+    KeyboardPreviewContent(Language.DE)
+}
+
+@Preview(name = "PL Small Screen", widthDp = 320, showBackground = true)
+@Preview(name = "PL Foldable", device = Devices.FOLDABLE, showBackground = true)
+@Preview(name = "PL Tablet", device = Devices.TABLET, showBackground = true)
+@Composable
+fun KeyboardPolishPreview() {
+    KeyboardPreviewContent(Language.PL)
+}
+
+@Composable
+private fun KeyboardPreviewContent(language: Language) {
     WordlyTheme {
         CompositionLocalProvider(LocalLocalizedContext provides LocalContext.current) {
             Keyboard(
-                language = Language.EN,
+                language = language,
                 letterStates =
                 mapOf(
                     'Q' to LetterState.CORRECT,

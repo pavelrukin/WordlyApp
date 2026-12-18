@@ -41,11 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
 import com.rukinpavel.wordlyapp.core.ui.FloralBackground
 import com.rukinpavel.wordlyapp.core.ui.Keyboard
@@ -59,6 +61,12 @@ import com.rukinpavel.wordlyapp.core.ui.localizedString
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
+
+private const val KEYBOARD_HEIGHT_FRACTION = 0.4f
+private val KEYBOARD_FIXED_HEIGHT = 40.dp
+private val KEYBOARD_ROW_SPACING = 8.dp
+private val MIN_KEY_HEIGHT = 40.dp
+private val MAX_KEY_HEIGHT = 56.dp
 
 @Composable
 fun GameScreen(
@@ -154,12 +162,18 @@ fun GameContent(
                 )
             },
         ) { padding ->
-            Box(
+            BoxWithConstraints(
                 modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(padding),
             ) {
+                val keyboardRowCount = uiState.language.keyboardRows.size
+                val keyboardBudget = maxHeight * KEYBOARD_HEIGHT_FRACTION - KEYBOARD_FIXED_HEIGHT
+                val rowSpacing = KEYBOARD_ROW_SPACING * (keyboardRowCount - 1)
+                val keyHeight = ((keyboardBudget - rowSpacing) / keyboardRowCount)
+                    .coerceIn(MIN_KEY_HEIGHT, MAX_KEY_HEIGHT)
+
                 Column(
                     modifier =
                     Modifier
@@ -217,6 +231,7 @@ fun GameContent(
                                 onDeleteClick = { onEvent(GameUiEvent.OnDeleteClick) },
                                 onEnterClick = { onEvent(GameUiEvent.OnEnterClick) },
                                 vibrationEnabled = uiState.vibrationEnabled,
+                                keyHeight = keyHeight,
                             )
                         }
                     }
@@ -248,16 +263,34 @@ fun GameContent(
                         title = localizedString(CoreUiR.string.out_of_hints),
                         icon = Icons.Default.Info,
                         text = {
-                            Text(
-                                text = localizedString(CoreUiR.string.watch_ad_description),
-                                textAlign = TextAlign.Center,
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                            )
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                ) {
+                                    Text(
+                                        text = "Ad",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = localizedString(CoreUiR.string.watch_ad_description),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         },
                         confirmButton = {
                             WordlyDialogButton(
                                 onClick = { onEvent(GameUiEvent.OnWatchAdClick) },
-                                text = localizedString(CoreUiR.string.watch_video),
+                                text = "▶ " + localizedString(CoreUiR.string.watch_video) + "  (Ad)",
                             )
                         },
                         dismissButton = {
@@ -357,10 +390,30 @@ fun WordGrid(
 @Preview(showBackground = true)
 @Composable
 fun GameScreenPreview() {
+    GameScreenPreviewContent(Language.EN)
+}
+
+@Preview(name = "DE 320x640", widthDp = 320, heightDp = 640, showBackground = true)
+@Composable
+fun GameScreenGermanSmallPreview() {
+    GameScreenPreviewContent(Language.DE)
+}
+
+@Preview(name = "PL 320x640", widthDp = 320, heightDp = 640, showBackground = true)
+@Preview(name = "PL Foldable", device = Devices.FOLDABLE, showBackground = true)
+@Preview(name = "PL Tablet", device = Devices.TABLET, showBackground = true)
+@Composable
+fun GameScreenPolishPreview() {
+    GameScreenPreviewContent(Language.PL)
+}
+
+@Composable
+private fun GameScreenPreviewContent(language: Language) {
     WordlyTheme {
         GameContent(
             uiState =
             GameUiState(
+                language = language,
                 board =
                 List(6) { rowIndex ->
                     if (rowIndex == 0) {

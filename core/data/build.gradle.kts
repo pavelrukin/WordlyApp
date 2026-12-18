@@ -1,6 +1,7 @@
 plugins {
     id("wordly.android.library")
     id("wordly.android.hilt")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -20,4 +21,7 @@ dependencies {
     implementation(libs.javax.inject)
     implementation(libs.billing.ktx)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
 }
