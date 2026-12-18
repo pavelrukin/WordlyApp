@@ -30,6 +30,32 @@ class UiResourcesTest {
     }
 
     @Test
+    fun `word length strings exist in every language and the value is formatted with a number`() {
+        val keys = listOf("word_length", "word_length_description", "word_length_value")
+        listOf("values").plus(Language.entries.map { folder(it) }).forEach { folder ->
+            val strings = strings(folder)
+            keys.forEach { key ->
+                assertTrue("$key missing or blank in $folder", strings[key].orEmpty().isNotBlank())
+            }
+            assertTrue(
+                "word_length_value in $folder must contain %1\$d",
+                strings.getValue("word_length_value").contains("%1\$d"),
+            )
+        }
+    }
+
+    @Test
+    fun `tutorial intro tells the player that 6 and 7 letters are selectable in every language`() {
+        Language.entries.forEach { language ->
+            val intro = strings(folder(language)).getValue("tutorial_intro_desc")
+            assertTrue(
+                "${language.code}: intro must mention 6 and 7: $intro",
+                intro.contains("6") && intro.contains("7"),
+            )
+        }
+    }
+
+    @Test
     fun `tutorial demo word has five letters that are on the language keyboard`() {
         Language.entries.forEach { language ->
             val word = strings(folder(language)).getValue("tutorial_demo_word")

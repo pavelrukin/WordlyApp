@@ -25,8 +25,9 @@ class SettingsViewModelTest {
         every { subscriptionOptions } returns flowOf(emptyList())
     }
 
-    private fun createViewModel(): SettingsViewModel {
+    private fun createViewModel(wordLength: Int = 5): SettingsViewModel {
         every { appPreferencesRepository.language } returns flowOf(Language.EN)
+        every { appPreferencesRepository.wordLength } returns flowOf(wordLength)
         every { appPreferencesRepository.vibrationEnabled } returns flowOf(true)
         every { appPreferencesRepository.notificationsEnabled } returns flowOf(true)
         every { appPreferencesRepository.isPremium } returns flowOf(false)
@@ -44,6 +45,7 @@ class SettingsViewModelTest {
         viewModel.state.test {
             val state = awaitItem()
             assertEquals(Language.EN, state.language)
+            assertEquals(5, state.wordLength)
             assertEquals(true, state.vibrationEnabled)
             assertEquals(true, state.notificationsEnabled)
             assertEquals(false, state.isPremium)
@@ -71,5 +73,24 @@ class SettingsViewModelTest {
         viewModel.onIntent(SettingsIntent.OnLanguageChange(Language.PL))
 
         coVerify { appPreferencesRepository.updateLanguage(Language.PL) }
+    }
+
+    @Test
+    fun `on word length change, selected length is persisted`() = runTest {
+        val viewModel = createViewModel()
+        coEvery { appPreferencesRepository.updateWordLength(7) } returns Unit
+
+        viewModel.onIntent(SettingsIntent.OnWordLengthChange(7))
+
+        coVerify { appPreferencesRepository.updateWordLength(7) }
+    }
+
+    @Test
+    fun `stored word length is reflected in state`() = runTest {
+        val viewModel = createViewModel(wordLength = 6)
+
+        viewModel.state.test {
+            assertEquals(6, awaitItem().wordLength)
+        }
     }
 }
