@@ -16,8 +16,9 @@ import kotlinx.coroutines.withContext
  * A playable word paired with a short hint/definition.
  * The hint is shown to the player so they understand the word's meaning
  * instead of just guessing letters blindly.
+ * [translations] maps a language code to the hint written in that language; it may be empty.
  */
-data class WordEntry(val word: String, val hint: String)
+data class WordEntry(val word: String, val hint: String, val translations: Map<String, String> = emptyMap())
 
 class LocalWordRepository
 @Inject
@@ -44,6 +45,17 @@ constructor(
      */
     override suspend fun getHint(word: String, language: Language): String? =
         loadWords(language).firstOrNull { it.word == word }?.hint
+
+    override suspend fun getHintTranslation(word: String, language: Language, target: Language): String? =
+        if (target == language) {
+            null
+        } else {
+            loadWords(language)
+                .firstOrNull { it.word == word }
+                ?.translations
+                ?.get(target.code)
+                ?.takeIf { it.isNotBlank() }
+        }
 
     /**
      * Reads `words/{code}.json` from assets on first use of a language and caches the result.

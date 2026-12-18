@@ -7,6 +7,11 @@
     <string name="word_length">Długość słowa</string>
     <string name="word_length_description">Liczba liter w słowie. Zmiana rozpoczyna nową grę.</string>
     <string name="word_length_value">%1$d liter</string>
+    <string name="native_language">Język ojczysty</string>
+    <string name="native_language_description">Tłumaczenie definicji słowa po dotknięciu</string>
+    <string name="native_language_off">Wyłączone</string>
+    <string name="cd_show_translation">Pokaż tłumaczenie</string>
+    <string name="cd_show_original">Pokaż oryginał</string>
     <string name="vibration">Wibracje</string>
     <string name="vibration_description">Wibracje przy naciskaniu klawiszy</string>
     <string name="repeat_tutorial">Powtórz samouczek</string>

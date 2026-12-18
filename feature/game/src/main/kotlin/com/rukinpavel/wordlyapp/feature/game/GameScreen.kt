@@ -1,5 +1,11 @@
 package com.rukinpavel.wordlyapp.feature.game
 
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,7 +15,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -18,6 +27,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.SentimentDissatisfied
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,9 +47,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +67,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.NativeLanguage
 import com.rukinpavel.wordlyapp.core.model.WordLength
 import com.rukinpavel.wordlyapp.core.ui.Keyboard
 import com.rukinpavel.wordlyapp.core.ui.LetterTile
@@ -192,25 +212,15 @@ fun GameContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (!uiState.wordHint.isNullOrBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.widthIn(max = 350.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                ) {
-                                    Text(
-                                        text = uiState.wordHint,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            }
+                        val hintText = uiState.displayedHint
+                        if (!hintText.isNullOrBlank()) {
+                            HintCard(
+                                text = hintText,
+                                isTranslatable = uiState.canTranslate,
+                                isTranslationShown = uiState.showTranslation,
+                                textLocaleTag = (uiState.nativeLanguage as? NativeLanguage.Selected)?.language?.code,
+                                onClick = { onEvent(GameUiEvent.OnHintCardClick) },
+                            )
                         }
 
                         WordGrid(board = uiState.board, submittedRowCount = uiState.currentRow)
@@ -350,6 +360,87 @@ fun GameContent(
     }
 }
 
+@Composable
+private fun HintCard(
+    text: String,
+    isTranslatable: Boolean,
+    isTranslationShown: Boolean,
+    textLocaleTag: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val cardModifier =
+        if (isTranslatable) {
+            val actionLabel =
+                localizedString(
+                    if (isTranslationShown) CoreUiR.string.cd_show_original else CoreUiR.string.cd_show_translation,
+                )
+            modifier
+                .widthIn(max = 350.dp)
+                .heightIn(min = 48.dp)
+                .clip(shape)
+                .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        } else {
+            modifier.widthIn(max = 350.dp)
+        }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+        shape = shape,
+        modifier = cardModifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (isTranslatable) {
+                AnimatedContent(
+                    targetState = text to isTranslationShown,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    modifier = Modifier.weight(1f, fill = false),
+                    label = "hintCardText",
+                ) { (shownText, isTranslation) ->
+                    HintText(shownText, if (isTranslation) textLocaleTag else null)
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Filled.Translate,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint =
+                    if (isTranslationShown) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            } else {
+                HintText(text, null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HintText(text: String, localeTag: String?) {
+    val annotated =
+        buildAnnotatedString {
+            if (localeTag == null) {
+                append(text)
+            } else {
+                withStyle(SpanStyle(localeList = LocaleList(localeTag))) { append(text) }
+            }
+        }
+    Text(
+        text = annotated,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
 internal fun revealDelayFor(
     rowIndex: Int,
     colIndex: Int,
@@ -419,14 +510,56 @@ fun GameScreenPolishSevenLettersPreview() {
     GameScreenPreviewContent(Language.PL, wordLength = 7)
 }
 
+@Preview(name = "DE hint translatable 320x640", widthDp = 320, heightDp = 640, showBackground = true)
 @Composable
-private fun GameScreenPreviewContent(language: Language, wordLength: Int = WordLength.DEFAULT) {
+fun GameScreenTranslatableHintPreview() {
+    GameScreenPreviewContent(
+        Language.DE,
+        wordHint = "Ein runder Gegenstand, der im Garten wächst",
+        hintTranslation = "Круглый предмет, который растёт в саду",
+        nativeLanguage = NativeLanguage.Selected(Language.RU),
+    )
+}
+
+@Preview(name = "PL 7 letters translation shown 320x640", widthDp = 320, heightDp = 640, showBackground = true)
+@Preview(
+    name = "PL 7 letters translation shown dark 320x640",
+    widthDp = 320,
+    heightDp = 640,
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun GameScreenTranslationShownPreview() {
+    GameScreenPreviewContent(
+        Language.PL,
+        wordLength = 7,
+        wordHint = "Miejsce, w którym sprzedaje się książki",
+        hintTranslation = "Місце, де продають книжки, газети, журнали та канцтовари",
+        showTranslation = true,
+        nativeLanguage = NativeLanguage.Selected(Language.UK),
+    )
+}
+
+@Composable
+private fun GameScreenPreviewContent(
+    language: Language,
+    wordLength: Int = WordLength.DEFAULT,
+    wordHint: String? = null,
+    hintTranslation: String? = null,
+    showTranslation: Boolean = false,
+    nativeLanguage: NativeLanguage = NativeLanguage.Off,
+) {
     WordlyTheme {
         GameContent(
             uiState =
             GameUiState(
                 language = language,
                 wordLength = wordLength,
+                wordHint = wordHint,
+                hintTranslation = hintTranslation,
+                showTranslation = showTranslation,
+                nativeLanguage = nativeLanguage,
                 board =
                 List(WordLength.MAX_ATTEMPTS) { rowIndex ->
                     if (rowIndex == 0) {

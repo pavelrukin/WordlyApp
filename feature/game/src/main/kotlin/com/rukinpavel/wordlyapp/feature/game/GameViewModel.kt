@@ -9,11 +9,13 @@ import com.rukinpavel.wordlyapp.core.domain.repository.AppPreferencesRepository
 import com.rukinpavel.wordlyapp.core.domain.repository.WordRepository
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.NativeLanguage
 import com.rukinpavel.wordlyapp.core.model.WordLength
 import com.rukinpavel.wordlyapp.core.ui.R as CoreUiR
 import com.rukinpavel.wordlyapp.feature.game.domain.usecase.ValidateWordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -44,12 +47,14 @@ constructor(
     val sideEffect: SharedFlow<GameSideEffect> = _sideEffect.asSharedFlow()
 
     private var targetWord: String = ""
+    private var translationJob: Job? = null
 
     init {
         val restored = restoreStateFromHandle()
         if (restored != null) {
             targetWord = restored.second
             _uiState.value = restored.first
+            reloadRestoredHint(restored.second, restored.first.language)
         }
 
         combine(appPreferencesRepository.language, appPreferencesRepository.wordLength) { language, length ->
@@ -62,6 +67,13 @@ constructor(
                 resetGame()
             }
         }.launchIn(viewModelScope)
+
+        appPreferencesRepository.nativeLanguage
+            .distinctUntilChanged()
+            .onEach { native ->
+                _uiState.update { it.copy(nativeLanguage = native) }
+                refreshTranslation()
+            }.launchIn(viewModelScope)
 
         appPreferencesRepository.vibrationEnabled
             .onEach { enabled ->
@@ -86,6 +98,7 @@ constructor(
         savedStateHandle[KEY_CURRENT_ROW] = state.currentRow
         savedStateHandle[KEY_CURRENT_GUESS] = state.currentGuess
         savedStateHandle[KEY_GAME_STATUS] = state.gameStatus.name
+        savedStateHandle[KEY_SHOW_TRANSLATION] = state.showTranslation
 
         savedStateHandle[KEY_HINTS_KEYS] = state.revealedHints.keys.toIntArray()
         savedStateHandle[KEY_HINTS_VALS] = state.revealedHints.values.toCharArray()
@@ -175,6 +188,7 @@ constructor(
             targetWord = savedTargetWord,
             language = savedLanguage,
             revealedHints = hints,
+            showTranslation = savedStateHandle.get<Boolean>(KEY_SHOW_TRANSLATION) ?: false,
         )
 
         return Pair(restoredUiState, savedTargetWord)
@@ -192,11 +206,52 @@ constructor(
                 val hint = wordRepository.getHint(targetWord, language)
                 _uiState.update { it.copy(isLoading = false, targetWord = targetWord, wordHint = hint) }
                 saveStateToHandle(_uiState.value, targetWord)
+                refreshTranslation()
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false) }
                 _sideEffect.emit(GameSideEffect.ShowError(CoreUiR.string.failed_load_word))
             }
         }
+    }
+
+    private fun reloadRestoredHint(word: String, language: Language) {
+        viewModelScope.launch {
+            val hint = wordRepository.getHint(word, language)
+            _uiState.update { if (it.targetWord == word && it.language == language) it.copy(wordHint = hint) else it }
+        }
+    }
+
+    private fun refreshTranslation() {
+        translationJob?.cancel()
+        val state = _uiState.value
+        val word = state.targetWord
+        val language = state.language
+        val native = state.nativeLanguage
+        if (word.isEmpty() || native !is NativeLanguage.Selected || native.language == language) {
+            _uiState.update { it.copy(hintTranslation = null, showTranslation = false) }
+            saveStateToHandle(_uiState.value, targetWord)
+            return
+        }
+        translationJob = viewModelScope.launch {
+            val translation = wordRepository.getHintTranslation(word, language, native.language)
+            _uiState.update {
+                if (it.targetWord == word && it.nativeLanguage == native) {
+                    it.copy(
+                        hintTranslation = translation,
+                        showTranslation = it.showTranslation && translation != null,
+                    )
+                } else {
+                    it
+                }
+            }
+            saveStateToHandle(_uiState.value, targetWord)
+        }
+    }
+
+    private fun toggleTranslation() {
+        if (!_uiState.value.canTranslate) return
+        _uiState.update { it.copy(showTranslation = !it.showTranslation) }
+        saveStateToHandle(_uiState.value, targetWord)
     }
 
     fun onEvent(event: GameUiEvent) {
@@ -222,6 +277,7 @@ constructor(
 
             GameUiEvent.OnPlayAgainClick -> resetGame()
             GameUiEvent.OnHintClick -> if (isBoardReady) handleHintClick()
+            GameUiEvent.OnHintCardClick -> toggleTranslation()
             GameUiEvent.OnWatchAdClick -> watchAd()
             GameUiEvent.OnDismissAdDialog -> {
                 _uiState.update { it.copy(showAdDialog = false) }
@@ -305,6 +361,7 @@ constructor(
                 vibrationEnabled = it.vibrationEnabled,
                 hintCount = it.hintCount,
                 isPremium = it.isPremium,
+                nativeLanguage = it.nativeLanguage,
             )
         }
         loadNewWord()
@@ -433,5 +490,6 @@ constructor(
         private const val KEY_BOARD_STATES = "board_states"
         private const val KEY_KB_KEYS = "kb_keys"
         private const val KEY_KB_VALS = "kb_vals"
+        private const val KEY_SHOW_TRANSLATION = "show_translation"
     }
 }

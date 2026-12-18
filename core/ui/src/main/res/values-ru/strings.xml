@@ -5,6 +5,11 @@
     <string name="word_length">Длина слова</string>
     <string name="word_length_description">Количество букв в слове. При смене начнётся новая игра.</string>
     <string name="word_length_value">%1$d букв</string>
+    <string name="native_language">Родной язык</string>
+    <string name="native_language_description">Перевод определения слова по нажатию</string>
+    <string name="native_language_off">Выключено</string>
+    <string name="cd_show_translation">Показать перевод</string>
+    <string name="cd_show_original">Показать оригинал</string>
     <string name="vibration">Вибрация</string>
     <string name="vibration_description">Тактильный отклик при нажатии клавиш</string>
     <string name="repeat_tutorial">Повторить обучение</string>

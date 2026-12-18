@@ -2,6 +2,7 @@ package com.rukinpavel.wordlyapp.feature.game
 
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.NativeLanguage
 import com.rukinpavel.wordlyapp.core.model.WordLength
 
 data class BoardLetter(val char: Char = ' ', val state: LetterState = LetterState.INITIAL)
@@ -31,7 +32,16 @@ data class GameUiState(
     val showAdDialog: Boolean = false,
     val isPremium: Boolean = false,
     val wordHint: String? = null,
-)
+    val nativeLanguage: NativeLanguage = NativeLanguage.Off,
+    val hintTranslation: String? = null,
+    val showTranslation: Boolean = false,
+) {
+    val canTranslate: Boolean
+        get() = !wordHint.isNullOrBlank() && !hintTranslation.isNullOrBlank()
+
+    val displayedHint: String?
+        get() = if (showTranslation && canTranslate) hintTranslation else wordHint
+}
 
 sealed interface GameUiEvent {
     data class OnKeyClick(val char: Char) : GameUiEvent
@@ -43,6 +53,8 @@ sealed interface GameUiEvent {
     object OnPlayAgainClick : GameUiEvent
 
     object OnHintClick : GameUiEvent
+
+    object OnHintCardClick : GameUiEvent
 
     object OnWatchAdClick : GameUiEvent
 

@@ -7,6 +7,11 @@
     <string name="word_length">Longueur du mot</string>
     <string name="word_length_description">Nombre de lettres par mot. La modifier lance une nouvelle partie.</string>
     <string name="word_length_value">%1$d lettres</string>
+    <string name="native_language">Langue maternelle</string>
+    <string name="native_language_description">Traduire la définition du mot d\'un appui</string>
+    <string name="native_language_off">Désactivé</string>
+    <string name="cd_show_translation">Afficher la traduction</string>
+    <string name="cd_show_original">Afficher l\'original</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_description">Retour haptique à chaque touche</string>
     <string name="repeat_tutorial">Revoir le tutoriel</string>
