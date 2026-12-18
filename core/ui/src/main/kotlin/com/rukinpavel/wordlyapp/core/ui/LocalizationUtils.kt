@@ -41,12 +41,7 @@ fun getAppLocale(language: Language?): Locale =
     if (language != null) {
         Locale.forLanguageTag(language.code)
     } else {
-        val systemLocale = Locale.getDefault()
-        if (systemLocale.language in listOf("en", "ru", "uk")) {
-            systemLocale
-        } else {
-            Locale.ENGLISH
-        }
+        Locale.forLanguageTag(Language.getSystemLanguage().code)
     }
 
 /**

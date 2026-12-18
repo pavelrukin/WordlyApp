@@ -1,9 +1,16 @@
 package com.rukinpavel.wordlyapp.core.data.repository
 
+import android.content.Context
+import com.rukinpavel.wordlyapp.core.common.DispatcherProvider
 import com.rukinpavel.wordlyapp.core.domain.repository.WordRepository
 import com.rukinpavel.wordlyapp.core.model.Language
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * A playable word paired with a short hint/definition.
@@ -14,331 +21,17 @@ data class WordEntry(val word: String, val hint: String)
 
 class LocalWordRepository
 @Inject
-constructor() : WordRepository {
+constructor(
+    @ApplicationContext private val context: Context,
+    private val dispatchers: DispatcherProvider,
+) : WordRepository {
 
-    // ---- English words (100 of them come with a hint; duplicates removed, 5 letters only) ----
-    private val enWords =
-        listOf(
-            WordEntry("APPLE", "A round fruit that can be red or green"),
-            WordEntry("BEACH", "Sandy shore next to the sea"),
-            WordEntry("CHAIR", "Furniture you sit on"),
-            WordEntry("DANCE", "Moving your body rhythmically to music"),
-            WordEntry("EAGLE", "A large bird of prey with sharp eyesight"),
-            WordEntry("FLAME", "The bright, hot part of a fire"),
-            WordEntry("GRAPE", "Small round fruit that grows in bunches"),
-            WordEntry("HOUSE", "A building where people live"),
-            WordEntry("IMAGE", "A picture or visual representation"),
-            WordEntry("JUICE", "Liquid squeezed from fruit"),
-            WordEntry("KNIFE", "A tool with a blade used for cutting"),
-            WordEntry("LEMON", "Sour yellow citrus fruit"),
-            WordEntry("MUSIC", "Sounds arranged in a pleasing, rhythmic way"),
-            WordEntry("NIGHT", "The time of day when it's dark outside"),
-            WordEntry("OCEAN", "A huge body of salt water"),
-            WordEntry("PIANO", "A musical instrument with black and white keys"),
-            WordEntry("QUEEN", "A female monarch"),
-            WordEntry("RIVER", "A flowing body of fresh water"),
-            WordEntry("SNAKE", "A long, legless reptile"),
-            WordEntry("TABLE", "Furniture with a flat top and legs"),
-            WordEntry("UNCLE", "Your parent's brother"),
-            WordEntry("VOICE", "The sound a person makes when speaking or singing"),
-            WordEntry("WATER", "Clear liquid you drink to stay alive"),
-            WordEntry("YOUNG", "Not old; early in life"),
-            WordEntry("ZEBRA", "African animal with black and white stripes"),
-            WordEntry("ADULT", "A fully grown person"),
-            WordEntry("ALARM", "A sound that wakes you up or warns of danger"),
-            WordEntry("ALBUM", "A collection of songs, or of photos"),
-            WordEntry("ALERT", "Watchful and ready to react quickly"),
-            WordEntry("ALIVE", "Not dead; having life"),
-            WordEntry("ALLOW", "To give permission for something"),
-            WordEntry("ALONE", "Without other people around"),
-            WordEntry("AMONG", "In the middle of a group"),
-            WordEntry("ANGEL", "A heavenly winged being"),
-            WordEntry("ANGRY", "Feeling strong displeasure"),
-            WordEntry("ARROW", "A pointed stick shot from a bow"),
-            WordEntry("BASIC", "Simple and fundamental"),
-            WordEntry("BLACK", "The darkest color"),
-            WordEntry("BLIND", "Unable to see"),
-            WordEntry("BLOCK", "A solid piece, or to obstruct something"),
-            WordEntry("BLOOD", "Red liquid that flows through your veins"),
-            WordEntry("BOARD", "A flat piece of wood, or a group of decision-makers"),
-            WordEntry("BRAIN", "The organ inside your head that you think with"),
-            WordEntry("BRAVE", "Showing no fear in danger"),
-            WordEntry("BREAD", "Baked food made mainly from flour"),
-            WordEntry("BREAK", "To split something apart, or a short rest"),
-            WordEntry("BRICK", "A block used for building walls"),
-            WordEntry("BROWN", "The color of chocolate or soil"),
-            WordEntry("BRUSH", "A tool with bristles for cleaning or painting"),
-            WordEntry("CABLE", "A thick wire or cord"),
-            WordEntry("CANDY", "A sweet treat"),
-            WordEntry("CLEAR", "Easy to see through, or easy to understand"),
-            WordEntry("CLIMB", "To go upward using your hands and feet"),
-            WordEntry("CLOCK", "A device that shows the time"),
-            WordEntry("CLOUD", "A white or gray shape floating in the sky"),
-            WordEntry("CRAFT", "A skill of making things by hand"),
-            WordEntry("CROWN", "A royal headpiece"),
-            WordEntry("DAILY", "Happening every day"),
-            WordEntry("DIRTY", "Not clean"),
-            WordEntry("DREAM", "Images and thoughts that occur during sleep"),
-            WordEntry("DRESS", "A piece of clothing worn by women"),
-            WordEntry("DRIVE", "To operate and steer a vehicle"),
-            WordEntry("EARLY", "Before the usual or expected time"),
-            WordEntry("EARTH", "The planet we live on"),
-            WordEntry("EMPTY", "Containing nothing inside"),
-            WordEntry("EXACT", "Precise, correct in every detail"),
-            WordEntry("FAITH", "Strong belief or trust"),
-            WordEntry("FIELD", "Open land used for crops or sports"),
-            WordEntry("FLOOR", "The surface you walk on inside a room"),
-            WordEntry("FRESH", "Newly made or picked, not stale"),
-            WordEntry("FRONT", "The forward-facing side of something"),
-            WordEntry("FRUIT", "The sweet, edible part of a plant"),
-            WordEntry("GIANT", "Something or someone extremely large"),
-            WordEntry("GLASS", "A transparent material used for windows"),
-            WordEntry("GLOBE", "A round model of the Earth"),
-            WordEntry("GRAND", "Impressive and large in scale"),
-            WordEntry("GRASS", "Green plants covering the ground"),
-            WordEntry("GREAT", "Very good, or very large"),
-            WordEntry("GREEN", "The color of grass and leaves"),
-            WordEntry("HAPPY", "Feeling joy"),
-            WordEntry("HEART", "The organ that pumps blood through your body"),
-            WordEntry("HEAVY", "Weighing a lot"),
-            WordEntry("HONEY", "Sweet substance made by bees"),
-            WordEntry("HORSE", "A large animal you can ride"),
-            WordEntry("HOTEL", "A place where travelers pay to stay overnight"),
-            WordEntry("HUMAN", "A person; a member of our species"),
-            WordEntry("LARGE", "Big in size"),
-            WordEntry("LAUGH", "The sound you make when something is funny"),
-            WordEntry("LEARN", "To gain new knowledge or a new skill"),
-            WordEntry("LEVEL", "How flat something is, or a stage of progress"),
-            WordEntry("LIGHT", "Not heavy, or something that lets you see in the dark"),
-            WordEntry("LUCKY", "Having good fortune"),
-            WordEntry("MAGIC", "Mysterious power beyond normal explanation"),
-            WordEntry("MARCH", "The third month of the year, or to walk in step"),
-            WordEntry("METAL", "A hard, shiny material like iron or gold"),
-            WordEntry("MODEL", "A small copy of something, or someone who poses for photos"),
-            WordEntry("MONEY", "What you use to buy things"),
-            WordEntry("MOUNT", "To climb onto something, or a mountain"),
-            WordEntry("MOUSE", "A small rodent, or a computer pointing device"),
-            WordEntry("MOVIE", "A film you watch in a theater"),
-        )
-
-    // ---- Russian words (100 with hints; duplicates removed, 5 letters only) ----
-    private val ruWords =
-        listOf(
-            WordEntry("АВТОР", "Тот, кто написал книгу или создал произведение"),
-            WordEntry("АКТЕР", "Человек, который играет роль в кино или театре"),
-            WordEntry("АНГЕЛ", "Небесное крылатое существо"),
-            WordEntry("АРБУЗ", "Крупный сладкий полосатый плод"),
-            WordEntry("АРЕНА", "Площадка для соревнований или представлений"),
-            WordEntry("АТАКА", "Резкое нападение"),
-            WordEntry("АДРЕС", "Место, где кто-то живёт или что-то находится"),
-            WordEntry("АЛМАЗ", "Самый твёрдый драгоценный камень"),
-            WordEntry("АРМИЯ", "Вооружённые силы государства"),
-            WordEntry("АТЛАС", "Сборник географических карт"),
-            WordEntry("АРХИВ", "Место хранения старых документов"),
-            WordEntry("АКУЛА", "Хищная морская рыба с острыми зубами"),
-            WordEntry("АЛЛЕЯ", "Дорожка, обсаженная деревьями с двух сторон"),
-            WordEntry("АМБАР", "Постройка для хранения зерна"),
-            WordEntry("АМПЕР", "Единица измерения силы электрического тока"),
-            WordEntry("АНТИК", "Старинная ценная вещь"),
-            WordEntry("АРЕАЛ", "Область обитания вида животных или растений"),
-            WordEntry("АРГОН", "Инертный газ, входящий в состав воздуха"),
-            WordEntry("АРЕСТ", "Задержание человека правоохранителями"),
-            WordEntry("АСТРА", "Осенний садовый цветок"),
-            WordEntry("АФИША", "Объявление о представлении или концерте"),
-            WordEntry("АСПИД", "Ядовитая змея (устаревшее название)"),
-            WordEntry("БАНКА", "Стеклянная ёмкость с крышкой"),
-            WordEntry("БЕЛКА", "Рыжий пушистый зверёк, живущий на дереве"),
-            WordEntry("БЕРЕГ", "Край суши у воды"),
-            WordEntry("БОРЕЦ", "Спортсмен, занимающийся борьбой"),
-            WordEntry("БОЧКА", "Большая ёмкость для хранения жидкости"),
-            WordEntry("БУКЕТ", "Собранные вместе срезанные цветы"),
-            WordEntry("БАТОН", "Длинный белый хлеб"),
-            WordEntry("БАРАН", "Домашнее рогатое животное с шерстью"),
-            WordEntry("БАРОН", "Дворянский титул"),
-            WordEntry("БАЛЕТ", "Танцевальное представление на сцене"),
-            WordEntry("БАБКА", "Мать одного из родителей (разговорное)"),
-            WordEntry("БАНАН", "Жёлтый изогнутый тропический фрукт"),
-            WordEntry("БАРАК", "Временное деревянное строение"),
-            WordEntry("БАРИН", "Помещик в старой России"),
-            WordEntry("БАКЕН", "Плавучий знак на воде, указывающий путь судам"),
-            WordEntry("БАТАТ", "Сладкий картофель"),
-            WordEntry("БАШНЯ", "Высокое узкое строение"),
-            WordEntry("БАЗАР", "Рынок под открытым небом"),
-            WordEntry("БЕДРО", "Часть ноги выше колена"),
-            WordEntry("БЕЛОК", "Часть яйца, окружающая желток"),
-            WordEntry("БЕТОН", "Строительный материал из цемента и щебня"),
-            WordEntry("БИЛЕТ", "Документ на проезд или вход куда-либо"),
-            WordEntry("БИРЖА", "Место организованной торговли ценными бумагами"),
-            WordEntry("БИЗОН", "Крупное дикое животное семейства быков"),
-            WordEntry("БИТВА", "Крупное сражение"),
-            WordEntry("БЛЮДО", "Еда, поданная к столу"),
-            WordEntry("БЛАГО", "Что-то хорошее и полезное"),
-            WordEntry("БЛЕСК", "Яркое сияние поверхности"),
-            WordEntry("БОКАЛ", "Стеклянный сосуд для вина на тонкой ножке"),
-            WordEntry("БОМБА", "Взрывное устройство"),
-            WordEntry("БОРОВ", "Взрослый кастрированный самец свиньи"),
-            WordEntry("БРАВО", "Возглас одобрения после выступления"),
-            WordEntry("БРОНЬ", "Закреплённое за кем-то место, или защита из металла"),
-            WordEntry("БУКВА", "Знак алфавита"),
-            WordEntry("БУТАН", "Горючий углеводородный газ"),
-            WordEntry("БУФЕТ", "Место, где подают лёгкую еду и напитки"),
-            WordEntry("БАЙКА", "Выдуманная история"),
-            WordEntry("БАГАЖ", "Вещи, которые берут с собой в поездку"),
-            WordEntry("ВЕЧЕР", "Часть суток перед ночью"),
-            WordEntry("ВАГОН", "Часть поезда для перевозки людей или грузов"),
-            WordEntry("ВЕСНА", "Время года после зимы"),
-            WordEntry("ВИТОК", "Один оборот по кругу"),
-            WordEntry("ВОДКА", "Крепкий алкогольный напиток"),
-            WordEntry("ВОЛНА", "Движение воды на поверхности моря"),
-            WordEntry("ВОРОН", "Крупная чёрная птица"),
-            WordEntry("ВАФЛЯ", "Хрустящее сладкое печенье с узором"),
-            WordEntry("ВЕПРЬ", "Дикий кабан"),
-            WordEntry("ВЕРБА", "Дерево с пушистыми серёжками, распускающееся весной"),
-            WordEntry("ВЕНОК", "Круг, сплетённый из цветов или веток"),
-            WordEntry("ВЕТЕР", "Движение воздуха"),
-            WordEntry("ВЕТКА", "Часть дерева, отходящая от ствола"),
-            WordEntry("ВЗНОС", "Денежная сумма, вносимая куда-либо"),
-            WordEntry("ВЗРЫВ", "Резкое высвобождение энергии со звуком и вспышкой"),
-            WordEntry("ВИСОК", "Часть головы сбоку от глаза"),
-            WordEntry("ВИШНЯ", "Красная кислая садовая ягода"),
-            WordEntry("ВКЛАД", "Деньги, положенные в банк"),
-            WordEntry("ВАЛЕТ", "Игральная карта между десяткой и дамой"),
-            WordEntry("ВОЖДЬ", "Предводитель племени или народа"),
-            WordEntry("ВОЛЬТ", "Единица измерения электрического напряжения"),
-            WordEntry("ВОЛОК", "Место переволакивания судов по суше"),
-            WordEntry("ВОЛОС", "Тонкая нить, растущая на коже головы"),
-            WordEntry("ВРЕМЯ", "То, что измеряют часы"),
-            WordEntry("ВЫБОР", "Принятие решения между несколькими вариантами"),
-            WordEntry("ВЫХОД", "Место, через которое покидают помещение"),
-            WordEntry("ВЫЗОВ", "Приглашение приехать, или трудная задача"),
-            WordEntry("ВАЛИК", "Инструмент для покраски стен"),
-            WordEntry("ГОРОД", "Крупный населённый пункт"),
-            WordEntry("ГАРАЖ", "Помещение для хранения автомобиля"),
-            WordEntry("ГОЛОС", "Звук, который издают при разговоре или пении"),
-            WordEntry("ГРОЗА", "Ненастье с громом и молнией"),
-            WordEntry("ГРУША", "Сладкий садовый плод в форме капли"),
-            WordEntry("ГЕРОЙ", "Человек, совершивший подвиг"),
-            WordEntry("ГИЕНА", "Дикое животное-падальщик из Африки"),
-            WordEntry("ГИДРА", "Мифическое многоголовое чудовище"),
-            WordEntry("ГЛАДЬ", "Спокойная ровная поверхность воды"),
-            WordEntry("ГЛИНА", "Мягкий природный материал для лепки"),
-            WordEntry("ГОРЕЦ", "Житель горной местности"),
-            WordEntry("ГРАНЬ", "Плоская сторона многогранника, или предел чего-либо"),
-        )
-
-    // ---- Ukrainian words (100 with hints; duplicates removed, 5 letters only) ----
-    private val uaWords =
-        listOf(
-            WordEntry("БІЛОК", "Частина яйця навколо жовтка"),
-            WordEntry("ВІТЕР", "Рух повітря"),
-            WordEntry("ГОЛКА", "Тонкий гострий предмет для шиття"),
-            WordEntry("ДИСКО", "Танцювальна музика та вечірки"),
-            WordEntry("ЗЕМЛЯ", "Планета, на якій ми живемо"),
-            WordEntry("КНИГА", "Друковане видання зі сторінками"),
-            WordEntry("ЛИМОН", "Кислий жовтий цитрусовий плід"),
-            WordEntry("МЕТРО", "Підземний міський транспорт"),
-            WordEntry("НАУКА", "Систематичне вивчення світу"),
-            WordEntry("ОЖИНА", "Темна солодка ягода, що росте на кущі"),
-            WordEntry("ПІСНЯ", "Музичний твір зі словами"),
-            WordEntry("РУЧКА", "Інструмент для письма"),
-            WordEntry("ТРАВА", "Зелена рослинність на землі"),
-            WordEntry("УМОВА", "Обставина, за якої щось відбувається"),
-            WordEntry("ФІКУС", "Кімнатна рослина з великим листям"),
-            WordEntry("ХВИЛЯ", "Рух води на поверхні моря"),
-            WordEntry("ЦУКОР", "Солодка біла речовина, яку додають у чай"),
-            WordEntry("ШАПКА", "Головний убір"),
-            WordEntry("ЯНГОЛ", "Небесна крилата істота"),
-            WordEntry("АКУЛА", "Хижа морська риба з гострими зубами"),
-            WordEntry("АНГЕЛ", "Небесна крилата істота, охоронець людини"),
-            WordEntry("АРЕНА", "Майданчик для змагань чи вистав"),
-            WordEntry("АРКУШ", "Один лист паперу"),
-            WordEntry("АТАКА", "Різкий напад"),
-            WordEntry("БАТОН", "Довгий білий хліб"),
-            WordEntry("БЕРЕГ", "Край суходолу біля води"),
-            WordEntry("БІЛКА", "Рудий пухнастий звірок, що живе на дереві"),
-            WordEntry("БОЧКА", "Велика ємність для зберігання рідини"),
-            WordEntry("БУКЕТ", "Зібрані разом зрізані квіти"),
-            WordEntry("ВАГОН", "Частина поїзда для перевезення людей або вантажу"),
-            WordEntry("ВЕСНА", "Пора року після зими"),
-            WordEntry("ВІДРО", "Ємність із ручкою для перенесення води"),
-            WordEntry("ВОРОН", "Велика чорна птаха"),
-            WordEntry("ВУЛИК", "Житло, яке люди облаштовують для бджіл"),
-            WordEntry("ГАРАЖ", "Приміщення для зберігання автомобіля"),
-            WordEntry("ГЛИНА", "М'яка природна речовина для ліплення"),
-            WordEntry("ГОРІХ", "Плід із твердою шкаралупою"),
-            WordEntry("ГРОЗА", "Негода з громом і блискавкою"),
-            WordEntry("ГРУША", "Солодкий садовий плід у формі краплі"),
-            WordEntry("ДИВАН", "М'які меблі для сидіння й лежання"),
-            WordEntry("ДІЄТА", "Обмежений режим харчування"),
-            WordEntry("ДОШКА", "Плоский шматок дерева"),
-            WordEntry("ЕКРАН", "Поверхня, на якій показують зображення"),
-            WordEntry("ЖИРАФ", "Найвища тварина з довгою шиєю"),
-            WordEntry("ЖІНКА", "Доросла особа жіночої статі"),
-            WordEntry("ЗАМОК", "Пристрій для замикання дверей, або велика фортеця"),
-            WordEntry("ЗАЄЦЬ", "Швидкий довговухий лісовий звір"),
-            WordEntry("ЗБРОЯ", "Предмет, призначений для нападу чи захисту"),
-            WordEntry("ЗІРКА", "Світна точка на нічному небі"),
-            WordEntry("ЗУБИК", "Маленький зуб (пестливо)"),
-            WordEntry("ІВРИТ", "Мова, якою розмовляють в Ізраїлі"),
-            WordEntry("ІКОНА", "Релігійне зображення святого"),
-            WordEntry("ІНДИК", "Велика свійська птиця"),
-            WordEntry("ІСКРА", "Маленька яскрава частка вогню"),
-            WordEntry("КАЗКА", "Вигадана історія, часто для дітей"),
-            WordEntry("КАНАЛ", "Штучна водна артерія, або телевізійний потік"),
-            WordEntry("КАРТА", "Зображення місцевості на папері"),
-            WordEntry("КИЛИМ", "Тканина, яка застеляє підлогу"),
-            WordEntry("КОРМА", "Задня частина корабля"),
-            WordEntry("КОШИК", "Плетена ємність для перенесення речей"),
-            WordEntry("ЛАСКА", "Ніжне ставлення до когось, або маленький хижий звірок"),
-            WordEntry("ЛІТАК", "Транспортний засіб, що літає в небі"),
-            WordEntry("ЛИСТЯ", "Зелені частини дерева"),
-            WordEntry("ЛОЖКА", "Столовий прилад для рідкої їжі"),
-            WordEntry("МАСЛО", "Жирний молочний продукт"),
-            WordEntry("МИСКА", "Глибокий посуд для їжі"),
-            WordEntry("МОРЗЕ", "Азбука із крапок і тире для передачі повідомлень"),
-            WordEntry("МОТОР", "Пристрій, що приводить машину в рух"),
-            WordEntry("МУЗЕЙ", "Заклад, де зберігають і показують експонати"),
-            WordEntry("НАРОД", "Населення однієї країни"),
-            WordEntry("НИТКА", "Тонка нитка, яку використовують для шиття"),
-            WordEntry("НОЖИК", "Маленький ніж"),
-            WordEntry("НОРКА", "Домівка тварини під землею"),
-            WordEntry("НОСОК", "Частина панчохи для стопи"),
-            WordEntry("ОЗЕРО", "Природна водойма, оточена землею"),
-            WordEntry("ОЛЕНЬ", "Лісова тварина з розгалуженими рогами"),
-            WordEntry("ОПЕРА", "Музична вистава зі співом"),
-            WordEntry("ОСІНЬ", "Пора року після літа"),
-            WordEntry("ПАКЕТ", "Паперовий або пластиковий мішок"),
-            WordEntry("ПЕКАР", "Людина, яка випікає хліб"),
-            WordEntry("ПІСОК", "Дрібні частинки на пляжі"),
-            WordEntry("ПОЇЗД", "Транспорт, що їздить рейками"),
-            WordEntry("РИБКА", "Маленька водна тварина"),
-            WordEntry("РИНОК", "Місце торгівлі товарами"),
-            WordEntry("РІЧКА", "Потік прісної води"),
-            WordEntry("РОБОТ", "Механічний пристрій, що виконує завдання замість людини"),
-            WordEntry("САЛОН", "Приміщення для краси, або для продажу автомобілів"),
-            WordEntry("СВІЧА", "Паличка воску з ґнотом, що горить"),
-            WordEntry("СОКОЛ", "Швидкий хижий птах"),
-            WordEntry("СПОРТ", "Фізична активність та змагання"),
-            WordEntry("СТІНА", "Вертикальна конструкція будівлі"),
-            WordEntry("СУМКА", "Річ для перенесення предметів"),
-            WordEntry("ТАКСІ", "Автомобіль із водієм, яким користуються за оплату"),
-            WordEntry("ТАНОК", "Ритмічні рухи тіла під музику"),
-            WordEntry("ТЕАТР", "Місце, де показують вистави"),
-            WordEntry("ТЕПЛО", "Приємна температура, протилежність холоду"),
-            WordEntry("ТОПІР", "Інструмент для рубання дерева"),
-            WordEntry("ТРАКТ", "Довгий шлях або маршрут"),
-            WordEntry("ТУМАН", "Густа хмара, що стелиться біля землі"),
-            WordEntry("ТЮТЮН", "Рослина, листя якої використовують для куріння"),
-        )
+    private val cacheMutex = Mutex()
+    private val cache = mutableMapOf<Language, List<WordEntry>>()
 
     // Unchanged signature — existing callers (ViewModel, etc.) keep working exactly as before.
     override suspend fun getRandomWord(language: Language): String {
-        val words =
-            when (language) {
-                Language.EN -> enWords
-                Language.RU -> ruWords
-                Language.UK -> uaWords
-            }.filter { it.word.length == 5 }
+        val words = loadWords(language).filter { it.word.length == 5 }
 
         if (words.isEmpty()) return ""
 
@@ -350,14 +43,33 @@ constructor() : WordRepository {
      * Call it with the word returned by getRandomWord() to get its hint.
      * Returns null if that word doesn't have a hint yet.
      */
-    override suspend fun getHint(word: String, language: Language): String? {
-        val words =
-            when (language) {
-                Language.EN -> enWords
-                Language.RU -> ruWords
-                Language.UK -> uaWords
-            }
+    override suspend fun getHint(word: String, language: Language): String? =
+        loadWords(language).firstOrNull { it.word == word }?.hint
 
-        return words.firstOrNull { it.word == word }?.hint
-    }
+    /**
+     * Reads `words/{code}.json` from assets on first use of a language and caches the result.
+     * A missing or corrupt file yields an empty list that is not cached, so the next call retries.
+     */
+    private suspend fun loadWords(language: Language): List<WordEntry> =
+        cacheMutex.withLock {
+            cache[language] ?: readWords(language).also { words ->
+                if (words.isNotEmpty()) cache[language] = words
+            }
+        }
+
+    private suspend fun readWords(language: Language): List<WordEntry> =
+        withContext(dispatchers.io) {
+            try {
+                val json =
+                    context.assets
+                        .open("words/${language.code}.json")
+                        .bufferedReader()
+                        .use { it.readText() }
+                parseWordDictionary(json)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
 }
