@@ -21,7 +21,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en", "ru", "uk")
+        localeFilters += listOf("en", "ru", "uk", "de", "fr", "es", "it", "pl")
     }
 
     bundle {

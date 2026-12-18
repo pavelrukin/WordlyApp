@@ -62,4 +62,14 @@ class SettingsViewModelTest {
 
         coVerify { appPreferencesRepository.updateTutorialCompleted(false) }
     }
+
+    @Test
+    fun `on language change, selected language is persisted`() = runTest {
+        val viewModel = createViewModel()
+        coEvery { appPreferencesRepository.updateLanguage(Language.PL) } returns Unit
+
+        viewModel.onIntent(SettingsIntent.OnLanguageChange(Language.PL))
+
+        coVerify { appPreferencesRepository.updateLanguage(Language.PL) }
+    }
 }
