@@ -1,8 +1,10 @@
 package com.rukinpavel.wordlyapp.core.data.repository
 
 import com.rukinpavel.wordlyapp.core.model.Language
+import com.rukinpavel.wordlyapp.core.model.WordLength
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,11 +30,14 @@ class WordDictionaryTest {
     }
 
     @Test
-    fun `all words are upper case with exactly five letters`() {
+    fun `all words are upper case with a supported length`() {
         Language.entries.forEach { language ->
             dictionary(language).words.forEach { entry ->
                 assertEquals("${language.code}: ${entry.word} is not upper case", entry.word.uppercase(), entry.word)
-                assertEquals("${language.code}: ${entry.word} must have 5 letters", 5, entry.word.length)
+                assertTrue(
+                    "${language.code}: ${entry.word} must have one of ${WordLength.SUPPORTED} letters",
+                    entry.word.length in WordLength.SUPPORTED,
+                )
             }
         }
     }
@@ -66,10 +71,41 @@ class WordDictionaryTest {
     }
 
     @Test
-    fun `migrated dictionaries keep the entry counts of the former Kotlin lists`() {
-        assertEquals(100, dictionary(Language.EN).words.size)
-        assertEquals(100, dictionary(Language.RU).words.size)
-        assertEquals(100, dictionary(Language.UK).words.size)
+    fun `every language has at least 100 words of each supported length`() {
+        Language.entries.forEach { language ->
+            val words = dictionary(language).words
+            WordLength.SUPPORTED.forEach { length ->
+                val count = words.count { it.word.length == length }
+                assertTrue(
+                    "${language.code}: only $count words with $length letters, expected at least $MIN_WORDS_PER_LENGTH",
+                    count >= MIN_WORDS_PER_LENGTH,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `hint does not contain the word`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                assertFalse(
+                    "${language.code}: hint of ${entry.word} contains the word",
+                    entry.hint.contains(entry.word, ignoreCase = true),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `hints are at most 60 characters`() {
+        Language.entries.forEach { language ->
+            dictionary(language).words.forEach { entry ->
+                assertTrue(
+                    "${language.code}: hint of ${entry.word} has ${entry.hint.length} characters, max $MAX_HINT_LENGTH",
+                    entry.hint.length <= MAX_HINT_LENGTH,
+                )
+            }
+        }
     }
 
     @Test
@@ -78,5 +114,10 @@ class WordDictionaryTest {
             """{ "version": 1, "language": "de", "extra": 1, "words": [ { "word": "WORTE", "hint": "h", "translations": {} } ] }"""
 
         assertEquals(listOf(WordEntry("WORTE", "h")), parseWordDictionary(json))
+    }
+
+    private companion object {
+        const val MIN_WORDS_PER_LENGTH = 100
+        const val MAX_HINT_LENGTH = 60
     }
 }

@@ -5,5 +5,5 @@ import javax.inject.Inject
 class ValidateWordUseCase
 @Inject
 constructor() {
-    operator fun invoke(word: String): Boolean = word.length == 5
+    operator fun invoke(word: String, length: Int): Boolean = word.length == length
 }

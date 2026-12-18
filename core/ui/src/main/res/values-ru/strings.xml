@@ -2,6 +2,9 @@
     <string name="back">Назад</string>
     <string name="settings">Настройки</string>
     <string name="language_dictionary">Язык и словарь</string>
+    <string name="word_length">Длина слова</string>
+    <string name="word_length_description">Количество букв в слове. При смене начнётся новая игра.</string>
+    <string name="word_length_value">%1$d букв</string>
     <string name="vibration">Вибрация</string>
     <string name="vibration_description">Тактильный отклик при нажатии клавиш</string>
     <string name="repeat_tutorial">Повторить обучение</string>
@@ -41,7 +44,7 @@
     <string name="tutorial_hint_title">💡 Нужна помощь?</string>
     <string name="tutorial_completed_title">Всё готово!</string>
 
-    <string name="tutorial_intro_desc">Угадайте слово за 6 попыток. Каждое слово должно состоять из 5 букв.</string>
+    <string name="tutorial_intro_desc">Угадайте слово за 6 попыток. По умолчанию в слове 5 букв, в настройках можно выбрать 6 или 7.</string>
     <string name="tutorial_typing_desc">После каждой попытки цвет плиток изменится, показывая, насколько вы были близки к цели.</string>
     <string name="tutorial_checking_desc">Дождитесь результата!</string>
     <string name="tutorial_correct_desc">Буква \'%s\' есть в слове и стоит на правильном месте.</string>

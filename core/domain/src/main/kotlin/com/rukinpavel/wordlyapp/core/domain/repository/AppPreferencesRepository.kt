@@ -13,6 +13,7 @@ interface AppPreferencesRepository {
     val notificationsEnabled: Flow<Boolean>
     val tutorialCompleted: Flow<Boolean>
     val hintCount: Flow<Int>
+    val wordLength: Flow<Int>
     val isPremium: Flow<Boolean>
 
     suspend fun updateLanguage(language: Language)
@@ -20,5 +21,6 @@ interface AppPreferencesRepository {
     suspend fun updateNotificationsEnabled(enabled: Boolean)
     suspend fun updateTutorialCompleted(completed: Boolean)
     suspend fun updateHintCount(count: Int)
+    suspend fun updateWordLength(length: Int)
     suspend fun updatePremiumStatus(isPremium: Boolean)
 }

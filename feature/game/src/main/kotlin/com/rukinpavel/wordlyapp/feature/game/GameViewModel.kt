@@ -9,6 +9,7 @@ import com.rukinpavel.wordlyapp.core.domain.repository.AppPreferencesRepository
 import com.rukinpavel.wordlyapp.core.domain.repository.WordRepository
 import com.rukinpavel.wordlyapp.core.model.Language
 import com.rukinpavel.wordlyapp.core.model.LetterState
+import com.rukinpavel.wordlyapp.core.model.WordLength
 import com.rukinpavel.wordlyapp.core.ui.R as CoreUiR
 import com.rukinpavel.wordlyapp.feature.game.domain.usecase.ValidateWordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -50,15 +52,16 @@ constructor(
             _uiState.value = restored.first
         }
 
-        appPreferencesRepository.language
-            .onEach { language ->
-                val resolvedLanguage = language ?: Language.getSystemLanguage()
-                val languageChanged = _uiState.value.language != resolvedLanguage
-                if (languageChanged || targetWord.isEmpty()) {
-                    _uiState.update { it.copy(language = resolvedLanguage) }
-                    resetGame()
-                }
-            }.launchIn(viewModelScope)
+        combine(appPreferencesRepository.language, appPreferencesRepository.wordLength) { language, length ->
+            (language ?: Language.getSystemLanguage()) to length
+        }.onEach { (resolvedLanguage, length) ->
+            val state = _uiState.value
+            val settingsChanged = state.language != resolvedLanguage || state.wordLength != length
+            if (settingsChanged || targetWord.isEmpty()) {
+                _uiState.update { it.copy(language = resolvedLanguage, wordLength = length) }
+                resetGame()
+            }
+        }.launchIn(viewModelScope)
 
         appPreferencesRepository.vibrationEnabled
             .onEach { enabled ->
@@ -87,12 +90,13 @@ constructor(
         savedStateHandle[KEY_HINTS_KEYS] = state.revealedHints.keys.toIntArray()
         savedStateHandle[KEY_HINTS_VALS] = state.revealedHints.values.toCharArray()
 
-        val boardChars = CharArray(30)
-        val boardStates = IntArray(30)
-        for (r in 0 until 6) {
-            for (c in 0 until 5) {
+        val length = state.wordLength
+        val boardChars = CharArray(WordLength.MAX_ATTEMPTS * length)
+        val boardStates = IntArray(WordLength.MAX_ATTEMPTS * length)
+        for (r in 0 until WordLength.MAX_ATTEMPTS) {
+            for (c in 0 until length) {
                 val letter = state.board[r][c]
-                val idx = r * 5 + c
+                val idx = r * length + c
                 boardChars[idx] = letter.char
                 boardStates[idx] = letter.state.ordinal
             }
@@ -106,7 +110,8 @@ constructor(
 
     private fun restoreStateFromHandle(): Pair<GameUiState, String>? {
         val savedTargetWord = savedStateHandle.get<String>(KEY_TARGET_WORD) ?: return null
-        if (savedTargetWord.isEmpty()) return null
+        val wordLength = savedTargetWord.length
+        if (wordLength !in WordLength.SUPPORTED) return null
 
         val savedLangName = savedStateHandle.get<String>(KEY_LANGUAGE)
         val savedLanguage = try {
@@ -135,9 +140,9 @@ constructor(
 
         val boardChars = savedStateHandle.get<CharArray>(KEY_BOARD_CHARS)
         val boardStates = savedStateHandle.get<IntArray>(KEY_BOARD_STATES)
-        val board = List(6) { r ->
-            List(5) { c ->
-                val idx = r * 5 + c
+        val board = List(WordLength.MAX_ATTEMPTS) { r ->
+            List(wordLength) { c ->
+                val idx = r * wordLength + c
                 if (boardChars != null && boardStates != null && idx < boardChars.size && idx < boardStates.size) {
                     val char = boardChars[idx]
                     val stateOrdinal = boardStates[idx]
@@ -161,6 +166,7 @@ constructor(
 
         val restoredUiState = GameUiState(
             board = board,
+            wordLength = wordLength,
             currentRow = currentRow,
             currentGuess = currentGuess,
             gameStatus = gameStatus,
@@ -179,7 +185,7 @@ constructor(
         viewModelScope.launch {
             try {
                 val language = _uiState.value.language
-                targetWord = wordRepository.getRandomWord(language).uppercase()
+                targetWord = wordRepository.getRandomWord(language, _uiState.value.wordLength).uppercase()
                 if (targetWord.isEmpty()) {
                     throw Exception("Empty word received")
                 }
@@ -194,27 +200,28 @@ constructor(
     }
 
     fun onEvent(event: GameUiEvent) {
+        val isBoardReady = targetWord.isNotEmpty() && !_uiState.value.isLoading
         when (event) {
             is GameUiEvent.OnKeyClick -> {
-                if (_uiState.value.gameStatus == GameStatus.PLAYING) {
+                if (isBoardReady && _uiState.value.gameStatus == GameStatus.PLAYING) {
                     handleKeyClick(event.char)
                 }
             }
 
             GameUiEvent.OnDeleteClick -> {
-                if (_uiState.value.gameStatus == GameStatus.PLAYING) {
+                if (isBoardReady && _uiState.value.gameStatus == GameStatus.PLAYING) {
                     handleDeleteClick()
                 }
             }
 
             GameUiEvent.OnEnterClick -> {
-                if (_uiState.value.gameStatus == GameStatus.PLAYING) {
+                if (isBoardReady && _uiState.value.gameStatus == GameStatus.PLAYING) {
                     handleEnterClick()
                 }
             }
 
             GameUiEvent.OnPlayAgainClick -> resetGame()
-            GameUiEvent.OnHintClick -> handleHintClick()
+            GameUiEvent.OnHintClick -> if (isBoardReady) handleHintClick()
             GameUiEvent.OnWatchAdClick -> watchAd()
             GameUiEvent.OnDismissAdDialog -> {
                 _uiState.update { it.copy(showAdDialog = false) }
@@ -233,7 +240,7 @@ constructor(
             return
         }
 
-        val hintIdx = gameEngine.pickHintIndex(5, currentState.revealedHints)
+        val hintIdx = gameEngine.pickHintIndex(currentState.wordLength, currentState.revealedHints)
         if (hintIdx != null) {
             val hintChar = targetWord[hintIdx]
             val newHints = currentState.revealedHints.toMutableMap().also { it[hintIdx] = hintChar }
@@ -293,6 +300,8 @@ constructor(
         _uiState.update {
             GameUiState(
                 language = it.language,
+                wordLength = it.wordLength,
+                board = emptyBoard(it.wordLength),
                 vibrationEnabled = it.vibrationEnabled,
                 hintCount = it.hintCount,
                 isPremium = it.isPremium,
@@ -303,7 +312,7 @@ constructor(
 
     private fun handleKeyClick(char: Char) {
         val currentState = _uiState.value
-        val maxTypedLetters = 5 - currentState.revealedHints.size
+        val maxTypedLetters = currentState.wordLength - currentState.revealedHints.size
         if (currentState.currentGuess.length < maxTypedLetters) {
             val newGuess = currentState.currentGuess + char.uppercaseChar()
             updateBoardWithCurrentGuess(newGuess)
@@ -326,7 +335,7 @@ constructor(
             currentState.board.mapIndexed { rowIndex, row ->
                 if (rowIndex == currentState.currentRow) {
                     var typedIdx = 0
-                    List(5) { colIndex ->
+                    List(currentState.wordLength) { colIndex ->
                         if (hints.containsKey(colIndex)) {
                             BoardLetter(hints[colIndex]!!, LetterState.CORRECT)
                         } else if (typedIdx < typedLetters.length) {
@@ -347,7 +356,7 @@ constructor(
     private fun handleEnterClick() {
         val currentState = _uiState.value
         val hints = currentState.revealedHints
-        val wordLength = 5
+        val wordLength = currentState.wordLength
 
         val guess = gameEngine.buildFullGuess(currentState.currentGuess, hints, wordLength)
 
@@ -358,7 +367,7 @@ constructor(
             return
         }
 
-        if (!validateWordUseCase(guess)) {
+        if (!validateWordUseCase(guess, wordLength)) {
             viewModelScope.launch {
                 _sideEffect.emit(GameSideEffect.ShowError(CoreUiR.string.not_in_word_list))
             }
@@ -383,7 +392,7 @@ constructor(
         }
 
         val isWin = result.all { it == LetterState.CORRECT }
-        val isLastAttempt = currentState.currentRow == 5
+        val isLastAttempt = currentState.currentRow == WordLength.MAX_ATTEMPTS - 1
         val newStatus = when {
             isWin -> GameStatus.WON
             isLastAttempt -> GameStatus.LOST

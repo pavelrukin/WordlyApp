@@ -4,6 +4,9 @@
     <string name="back">Retour</string>
     <string name="settings">Paramètres</string>
     <string name="language_dictionary">Langue &amp; dictionnaire</string>
+    <string name="word_length">Longueur du mot</string>
+    <string name="word_length_description">Nombre de lettres par mot. La modifier lance une nouvelle partie.</string>
+    <string name="word_length_value">%1$d lettres</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_description">Retour haptique à chaque touche</string>
     <string name="repeat_tutorial">Revoir le tutoriel</string>
@@ -40,7 +43,7 @@
     <string name="tutorial_not_in_word_title">⬛ Absente du mot</string>
     <string name="tutorial_hint_title">💡 Besoin d\'un indice ?</string>
     <string name="tutorial_completed_title">Vous êtes prêt !</string>
-    <string name="tutorial_intro_desc">Devinez le mot en 6 essais. Chaque mot doit être un mot valide de 5 lettres.</string>
+    <string name="tutorial_intro_desc">Devinez le mot en 6 essais. Les mots ont 5 lettres par défaut, vous pouvez choisir 6 ou 7 dans les paramètres.</string>
     <string name="tutorial_typing_desc">Après chaque essai, la couleur des cases change pour indiquer à quel point vous étiez proche du mot.</string>
     <string name="tutorial_checking_desc">Attendez le résultat !</string>
     <string name="tutorial_correct_desc">La lettre \'%s\' est dans le mot et à la bonne place.</string>

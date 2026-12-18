@@ -29,9 +29,8 @@ constructor(
     private val cacheMutex = Mutex()
     private val cache = mutableMapOf<Language, List<WordEntry>>()
 
-    // Unchanged signature — existing callers (ViewModel, etc.) keep working exactly as before.
-    override suspend fun getRandomWord(language: Language): String {
-        val words = loadWords(language).filter { it.word.length == 5 }
+    override suspend fun getRandomWord(language: Language, length: Int): String {
+        val words = loadWords(language).filter { it.word.length == length }
 
         if (words.isEmpty()) return ""
 

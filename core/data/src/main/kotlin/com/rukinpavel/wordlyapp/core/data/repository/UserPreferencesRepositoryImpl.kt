@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rukinpavel.wordlyapp.core.domain.repository.AppPreferencesRepository
 import com.rukinpavel.wordlyapp.core.model.Language
+import com.rukinpavel.wordlyapp.core.model.WordLength
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -29,6 +30,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(@ApplicationContext priv
         val TUTORIAL_COMPLETED = booleanPreferencesKey("tutorial_completed")
         val IS_PREMIUM = booleanPreferencesKey("is_premium")
         val HINT_COUNT = intPreferencesKey("hint_count")
+        val WORD_LENGTH = intPreferencesKey("word_length")
     }
 
     override val language: Flow<Language?> = context.userPreferencesDataStore.data.map { preferences ->
@@ -53,6 +55,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(@ApplicationContext priv
 
     override val hintCount: Flow<Int> = context.userPreferencesDataStore.data.map { preferences ->
         preferences[PreferencesKeys.HINT_COUNT] ?: 5
+    }
+
+    override val wordLength: Flow<Int> = context.userPreferencesDataStore.data.map { preferences ->
+        preferences[PreferencesKeys.WORD_LENGTH]?.takeIf { it in WordLength.SUPPORTED } ?: WordLength.DEFAULT
     }
 
     override suspend fun updateLanguage(language: Language) {
@@ -82,6 +88,12 @@ class UserPreferencesRepositoryImpl @Inject constructor(@ApplicationContext priv
     override suspend fun updateHintCount(count: Int) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.HINT_COUNT] = count
+        }
+    }
+
+    override suspend fun updateWordLength(length: Int) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.WORD_LENGTH] = length
         }
     }
 

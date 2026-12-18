@@ -3,6 +3,9 @@
     <string name="back">Назад</string>
     <string name="settings">Налаштування</string>
     <string name="language_dictionary">Мова та словник</string>
+    <string name="word_length">Довжина слова</string>
+    <string name="word_length_description">Кількість літер у слові. Після зміни почнеться нова гра.</string>
+    <string name="word_length_value">%1$d літер</string>
     <string name="vibration">Вібрація</string>
     <string name="vibration_description">Тактильний відгук при натисканні клавіш</string>
     <string name="repeat_tutorial">Повторити навчання</string>
@@ -42,7 +45,7 @@
     <string name="tutorial_hint_title">💡 Потрібна допомога?</string>
     <string name="tutorial_completed_title">Все готово!</string>
 
-    <string name="tutorial_intro_desc">Відгадайте слово за 6 спроб. Кожне слово має складатися з 5 літер.</string>
+    <string name="tutorial_intro_desc">Відгадайте слово за 6 спроб. За замовчуванням у слові 5 літер, у налаштуваннях можна вибрати 6 або 7.</string>
     <string name="tutorial_typing_desc">Після кожної спроби колір плиток зміниться, показуючи, наскільки ви були близькі до цілі.</string>
     <string name="tutorial_checking_desc">Дочекайтеся результату!</string>
     <string name="tutorial_correct_desc">Літера \'%s\' є у слові та стоїть на правильному місці.</string>
