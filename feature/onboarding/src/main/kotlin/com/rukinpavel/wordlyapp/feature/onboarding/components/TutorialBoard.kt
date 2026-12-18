@@ -1,6 +1,7 @@
 package com.rukinpavel.wordlyapp.feature.onboarding.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rukinpavel.wordlyapp.core.model.LetterState
@@ -23,7 +25,7 @@ fun TutorialBoard(
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
-        visible = true,
+        visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
         enter =
         fadeIn() +
             scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
